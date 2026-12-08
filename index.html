@@ -157,6 +157,8 @@
   }
   .check input { margin: 2px 0 0; accent-color: var(--ink); }
   .check .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .qopts { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .qopts .check { margin-top: 8px; }
 
   .textlink {
     background: none; border: 0; padding: 0; font: inherit; font-size: 11.5px;
@@ -362,6 +364,14 @@
       <h2>Ara</h2>
       <input type="search" id="q" placeholder="sözcük ya da anlam…"
              autocomplete="off" aria-describedby="q-hint">
+      <div class="qopts" role="group" aria-label="Arama seçenekleri">
+        <label class="check" title="Anlam (tanım) metninde arama yapılmaz">
+          <input type="checkbox" id="q-word"><span>Yalnız madde başında</span>
+        </label>
+        <label class="check" title="Yazılan sözcüğün kendisi; başka bir sözcüğün parçası değil">
+          <input type="checkbox" id="q-exact"><span>Tam sözcük</span>
+        </label>
+      </div>
       <p class="hint" id="q-hint">Eşleşenler öne çıkar, kalanlar soluklaşır.</p>
     </div>
 
@@ -1050,26 +1060,88 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     updateCounts();
   }
 
+  /* ---------------------------------------------------------------- arama */
+  // Küçük harf (Türkçe kurallı) ve düzeltme işaretsiz: "Kâtip" = "katip".
+  const fold = (s) => s.toLocaleLowerCase("tr")
+    .replace(/[âáà]/g, "a").replace(/[îíì]/g, "i").replace(/[ûúù]/g, "u")
+    .replace(/[ôó]/g, "o");
+  // Madde başındaki kayıt etiketleri ("AD alafa", "RD. bubaçka")
+  const TAG = /^(?:(?:ad|rd|osm|eosm|eüsm|e05m|argo|d|ds|neolojizm|diyalekt)\.?\s+)+/;
+  // Bir madde başının yazılış biçimleri. raw: işaretleriyle ("acı-",
+  // "+loji"); bare: işaretsiz ("acı", "loji"). "şose/şosa" -> şose, şosa;
+  // "kav2" / "balya 1" -> eşsesli numarası atılır; "(kara)koncolos" ->
+  // karakoncolos, koncolos.
+  function headForms(w) {
+    const raw = new Set(), bare = new Set();
+    for (let part of w.split("/")) {
+      part = part.replace(TAG, "").trim();
+      if (!part) continue;
+      const cands = [part.replace(/[()]/g, "")];
+      if (part.includes("(")) cands.push(part.replace(/\([^)]*\)/g, ""));
+      for (let c of cands) {
+        c = c.replace(/(?<=[\p{L}+])\d+(?=[\s+-]|$)/gu, "")
+             .replace(/\s+\d+$/, "").replace(/\s+/g, " ").trim();
+        if (!c) continue;
+        raw.add(c);
+        const b = c.replace(/^[+-]+|[+-]+$/g, "").trim();
+        if (b) bare.add(b);
+      }
+    }
+    return [raw, bare];
+  }
+  let W = null, G = null, F = null;     // ilk aramada hazırlanır
+  function prepSearch() {
+    if (W) return;
+    W = D.w.map(fold);
+    G = D.g.map((g) => (g ? fold(g) : ""));
+    F = W.map(headForms);
+  }
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   const hintEl = document.getElementById("q-hint");
+  const qInput = document.getElementById("q");
+  const qWord = document.getElementById("q-word");
+  const qExact = document.getElementById("q-exact");
   function runQuery(raw) {
-    query = raw.trim().toLocaleLowerCase("tr");
+    query = fold(raw.trim());
     if (!query) {
       match.fill(1);
       hintEl.textContent = "Eşleşenler öne çıkar, kalanlar soluklaşır.";
       applyState(); return;
     }
+    prepSearch();
+    const wordOnly = qWord.checked, exact = qExact.checked;
+    // Tam sözcükte "acı" hem adı hem fiili (acı-) bulur, "acı-" yalnız fiili.
+    const marked = /^[+-]|[+-]$/.test(query);
+    const whole = exact && !wordOnly
+      ? new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(query)}(?![\\p{L}\\p{N}])`, "u")
+      : null;
     let n = 0;
     for (let i = 0; i < N; i++) {
-      const hit = D.w[i].toLocaleLowerCase("tr").includes(query) ||
-                  (D.g[i] && D.g[i].toLocaleLowerCase("tr").includes(query));
+      let hit;
+      if (exact) {
+        hit = F[i][marked ? 0 : 1].has(query) || (whole !== null && whole.test(G[i]));
+      } else {
+        hit = W[i].includes(query) || (!wordOnly && G[i].includes(query));
+      }
       match[i] = hit ? 1 : 0;
       if (hit) n++;
     }
     hintEl.textContent = n
       ? `${nf(n)} eşleşme öne çıkarıldı.`
-      : "Eşleşme yok. Başka bir sözcük ya da anlam deneyin.";
+      : exact
+        ? "Eşleşme yok. “Tam sözcük” seçimini kaldırmayı deneyin."
+        : wordOnly
+          ? "Eşleşme yok. Başka bir sözcük deneyin."
+          : "Eşleşme yok. Başka bir sözcük ya da anlam deneyin.";
     applyState();
   }
+  const rerunQuery = () => {
+    qInput.placeholder = qWord.checked ? "sözcük…" : "sözcük ya da anlam…";
+    runQuery(qInput.value);
+  };
+  qWord.addEventListener("change", rerunQuery);
+  qExact.addEventListener("change", rerunQuery);
 
   /* -------------------------------------------------------------- legend */
   const legend = document.getElementById("legend");
