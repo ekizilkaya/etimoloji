@@ -1,24 +1,79 @@
 # Türkçenin Etimoloji Atlası
 
-**https://ekizilkaya.github.io/etimoloji/**
+**Canlı harita:** https://ekizilkaya.github.io/etimoloji/
 
-Beş etimoloji sözlüğünün verdiği kökenlere göre 32.189 Türkçe sözcük, anlam
-yakınlığına göre yerleştirilmiş üç boyutlu bir uzayda. Renk, sözcüğün geldiği
-dil ailesini gösterir; bir sözlük seçildiğinde harita o sözlüğün kökenleriyle
-yeniden boyanır.
+Beş etimoloji sözlüğünden derlenen **34.972 Türkçe sözcük**, anlam yakınlığına göre yerleştirilmiş üç boyutlu etkileşimli bir haritada bir araya geliyor. Renkler sözcüklerin geldiği dil ailelerini gösterir; sol panelden tek bir sözlük seçildiğinde harita o sözlüğün köken kayıtlarına göre yeniden boyanır.
 
-Kaynaklar:
+İndirilebilir veri paketi (telifli madde metinleri çıkarılmış yayın sürümü): [`etimoloji_paketi.zip`](etimoloji_paketi.zip). Paketin içindeki `OKUBENI.md` dosyası tüm dosya ve sütunları ayrıntılı biçimde açıklar.
 
-- Andreas Tietze, *Tarihi ve Etimolojik Türkiye Türkçesi Lugatı*
-- Sevan Nişanyan, *Nişanyan Sözlük — Çağdaş Türkçenin Etimolojisi*
-- Hasan Eren, *Türk Dilinin Etimolojik Sözlüğü*
-- Tuncer Gülensoy, *Türkiye Türkçesindeki Türkçe Sözcüklerin Köken Bilgisi Sözlüğü*
-- İsmet Zeki Eyuboğlu, *Türk Dilinin Etimoloji Sözlüğü*
+> **Telif ve kapsam notu:** Sözlüklerin PDF kopyaları (`full_documents/`, `to_be_processed/`), OCR önbellekleri ve sözlüklerden kısa alıntı (`context`) içeren ara çıktılar (`output/`) telif nedeniyle bu depoda yer almaz. Bu depoda yalnızca kaynak kodlar, anonimleştirilmiş veri paketi ve etkileşimli harita sayfası (`index.html`) bulunur.
 
-Veriler: [`etimoloji_paketi.zip`](etimoloji_paketi.zip). İçinde her sözlük
-için sözcük–köken tabloları, sözlükler arası karşılaştırma, doğruluk
-denetimi ve bir açıklama dosyası (`OKUBENI.md`) var. Yöntem, sayfadaki
-*Yöntem* notunda anlatılıyor.
+## Kaynak sözlükler
 
-Bu harita, eserlerde derlenen kökenlerin kısmi bir yorumudur ve
-sözlüklerin yerini tutmaz.
+- **Andreas Tietze**, *Tarihi ve Etimolojik Türkiye Türkçesi Lugatı*, 10 cilt (TÜBA, 2020)
+- **Sevan Nişanyan**, *Nişanyan Sözlük — Çağdaş Türkçenin Etimolojisi* (Liberus, 2021)
+- **Hasan Eren**, *Türk Dilinin Etimolojik Sözlüğü* (Ankara, 1999)
+- **Tuncer Gülensoy**, *Türkiye Türkçesindeki Türkçe Sözcüklerin Köken Bilgisi Sözlüğü*, 2 cilt (TDK, 2007)
+- **İsmet Zeki Eyuboğlu**, *Türk Dilinin Etimoloji Sözlüğü* (Sosyal Yayınlar, 1988)
+
+## Depo yapısı
+
+```text
+index.html                 Yayındaki tek dosyalık 3B etkileşimli harita (aydınlık/karanlık tema)
+etimoloji_paketi.zip       Yayın veri paketi (CSV/JSON tabloları, karşılaştırma, denetim, OKUBENI.md)
+extract.py                 Tietze ciltlerinden kural + yerel dil modeliyle köken çıkarımı
+extract_sozlukler.py       Eren, Gülensoy ve Eyuboğlu için OCR + köken çıkarımı ve doğruluk denetimi
+nisanyan_tamamla.py        Nişanyan verisindeki aynı sayfalı eşsesli maddelerin tamamlanması
+visualize.py               Anlam vektörleri (embedding) → PCA → UMAP 3B harita üretimi
+paketle.py                 Yayın/arşiv veri paketinin derlenmesi ve kişisel veri taraması
+paket/OKUBENI.md           Veri paketinin kullanım ve alan açıklamaları
+tietze/                    Çıkarım, OCR, karşılaştırma, palet ve HTML görselleştirme modülleri
+```
+
+## Kurulum
+
+```bash
+pip install -r requirements.txt
+```
+
+- **Yerel dil modeli ve embedding:** Çıkarım ve vektörleştirme adımları LM Studio'nun yerel sunucusuyla (`http://127.0.0.1:1234`) çalışır. Çıkarımda `Ministral 3 14B`, anlam vektörlerinde `Qwen3-Embedding-8B` kullanılmıştır.
+- **OCR:** Basılı sözlüklerin taranmış sayfalarını okumak için Türkçe dil paketiyle [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) gerekir (`TESSERACT` ortam değişkeniyle yolu verilebilir).
+
+## Çalışma akışı
+
+Kendi yerel kopyalarınızı `full_documents/` (Tietze PDF'leri ve `nisanyan.json`) ile `to_be_processed/` (Eren, Gülensoy, Eyuboğlu PDF'leri) klasörlerine yerleştirdikten sonra boru hattı aşağıdaki sırayla çalıştırılır:
+
+```bash
+# 1. Tietze sözlüğünden köken çıkarımı
+python extract.py
+
+# 2. Eren, Gülensoy ve Eyuboğlu sözlüklerinden OCR + köken çıkarımı ve 150 maddelik denetim
+python extract_sozlukler.py --audit 150
+
+# 3. Beş sözlüğün karşılaştırılması
+python -m tietze.karsilastirma
+
+# 4. 3B anlam uzayı ve etkileşimli harita üretimi
+python visualize.py --coklu
+
+# Yalnızca şablon veya stil değiştiyse önbellekteki koordinatlarla HTML'i yenileme
+python visualize.py --coklu --only-html
+
+# 5. Yayın veri paketi (madde metinleri/context olmadan) ve indirme bağlantılı sayfa
+python paketle.py --yayin --zip etimoloji_paketi.zip
+python visualize.py --coklu --only-html --html index.html \
+    --indirme etimoloji_paketi.zip --indirme-boyut "3,0 MB"
+```
+
+## Yöntem özeti
+
+- **Köken tanımı:** Her kayıttaki köken, sözcüğün Türkçeye *doğrudan* geçtiği dildir (`Fr. < Lat.` zincirinde Fransızca). Eki veya bir öğesi yabancı olsa da Türkçede üretilmiş sözcükler (`çevirmen`, `bayraktar`, `karasevda`) Türkçe (`Tk.`) sayılır.
+- **Kural + yerel model hibriti:** Her sözlüğün yazım biçimine göre yazılmış kurallar maddelerin büyük çoğunluğunu doğrudan çözer (Tietze'de yaklaşık %75, Gülensoy'da %98, Eren'de %83, Eyuboğlu'nda %82). Yoruma açık maddeler yerel dil modeline sorulur ve dönen her kod tanımlı kısaltma tablosuyla denetlenir.
+- **Anlam uzayı:** Her sözcük, madde başı ve Türkçe tanımıyla birlikte 4.096 boyutlu vektöre çevrilir; PCA ile 50 boyuta, UMAP ile 3 boyuta indirgenir.
+- **Görselleştirme:** Harita harici kütüphane veya internet bağlantısı gerektirmeyen tek bir ham WebGL HTML dosyasıdır; aydınlık ve karanlık tema için ayrı kalibre edilmiş renk paletleri içerir.
+
+Ayrıntılı açıklamalar canlı sayfadaki **Yöntem** bölümünde yer alır.
+
+---
+
+Bu çalışma, kaynak sözlüklerdeki köken bilgilerinin otomatik yöntemlerle derlenmiş bir görselleştirmesidir ve eserlerin yerini tutmaz. Bir maddeyi kaynak olarak kullanmadan önce ilgili sözlüğün özgün kaydına bakmanız önerilir.

@@ -1,0 +1,7 @@
+pymupdf
+requests
+pillow
+numpy
+opencv-python
+scikit-learn
+umap-learn

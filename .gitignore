@@ -1,0 +1,20 @@
+# Telifli kaynak sözlükler ve PDF'ler
+full_documents/
+to_be_processed/
+test.pdf
+*.pdf
+
+# Üretilen ara çıktılar, önbellekler ve madde metni (context) içeren dosyalar
+output/
+records.jsonl
+llm_cache.jsonl
+sayfalar.jsonl
+
+# Python ve işletim sistemi artıkları
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
+Thumbs.db

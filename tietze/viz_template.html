@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem("etimo-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {
+      document.documentElement.dataset.theme = "light";
+    }
+  })();
+</script>
+<style>
+  :root,
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --stage:        #f8f9fb;
+    --surface:      #ffffff;
+    --raised:       #ffffff;
+    --subtle:       #f1f4f8;
+    --subtle-hover: #e7ecf3;
+    --glass:        rgba(255, 255, 255, .86);
+    --glass-strong: rgba(255, 255, 255, .94);
+    --backdrop:     rgba(15, 23, 42, .34);
+
+    --ink:          #0f172a;
+    --ink-2:        #475569;
+    --muted:        #64748b;
+
+    --border:       rgba(15, 23, 42, .10);
+    --border-soft:  rgba(15, 23, 42, .06);
+    --border-strong:rgba(15, 23, 42, .18);
+    --ring:         rgba(37, 99, 235, .20);
+    --focus:        #2563eb;
+
+    --active-bg:    #0f172a;
+    --active-ink:   #ffffff;
+    --chip-bg:      rgba(15, 23, 42, .06);
+    --bar-fill:     rgba(15, 23, 42, .055);
+    --bar-active:   rgba(37, 99, 235, .10);
+
+    --shadow-xs:    0 1px 2px rgba(15, 23, 42, .05);
+    --shadow-sm:    0 1px 2px rgba(15, 23, 42, .05), 0 4px 12px rgba(15, 23, 42, .06);
+    --shadow-md:    0 6px 24px rgba(15, 23, 42, .10), 0 1px 3px rgba(15, 23, 42, .06);
+    --shadow-lg:    -16px 0 48px rgba(15, 23, 42, .14);
+
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+            Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --stage:        #0b0e14;
+    --surface:      #111620;
+    --raised:       #212b3d;
+    --subtle:       #161d2a;
+    --subtle-hover: #1e283a;
+    --glass:        rgba(17, 22, 32, .84);
+    --glass-strong: rgba(20, 26, 38, .94);
+    --backdrop:     rgba(4, 6, 10, .62);
+
+    --ink:          #f1f5f9;
+    --ink-2:        #94a3b8;
+    --muted:        #7b8ba3;
+
+    --border:       rgba(148, 163, 184, .16);
+    --border-soft:  rgba(148, 163, 184, .09);
+    --border-strong:rgba(148, 163, 184, .28);
+    --ring:         rgba(96, 165, 250, .28);
+    --focus:        #60a5fa;
+
+    --active-bg:    #f1f5f9;
+    --active-ink:   #0b0e14;
+    --chip-bg:      rgba(148, 163, 184, .12);
+    --bar-fill:     rgba(148, 163, 184, .085);
+    --bar-active:   rgba(96, 165, 250, .14);
+
+    --shadow-xs:    0 1px 2px rgba(0, 0, 0, .30);
+    --shadow-sm:    0 2px 10px rgba(0, 0, 0, .36), 0 0 0 1px rgba(255, 255, 255, .03);
+    --shadow-md:    0 12px 32px rgba(0, 0, 0, .52), 0 1px 3px rgba(0, 0, 0, .35);
+    --shadow-lg:    -16px 0 48px rgba(0, 0, 0, .55);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--stage);
+    color: var(--ink);
+    font: 400 14px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2.5px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--border-strong);
+    transition: text-decoration-color .15s ease, color .15s ease;
+  }
+  a:hover { text-decoration-color: currentColor; }
+
+  /* --------------------------------------------------------------- düzen */
+  .shell {
+    display: grid;
+    grid-template-columns: 332px 1fr;
+    height: 100vh;
+    height: 100dvh;
+    transition: grid-template-columns .22s cubic-bezier(.22, 1, .36, 1);
+  }
+  .shell.collapsed {
+    grid-template-columns: 0px 1fr;
+  }
+  .shell.collapsed .rail {
+    border-right-color: transparent;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  /* ----------------------------------------------------------- sol panel */
+  .rail {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 18px 18px 24px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    min-width: 0;
+  }
+  .rail::-webkit-scrollbar { width: 6px; }
+  .rail::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 99px;
+  }
+
+  .masthead { display: flex; flex-direction: column; gap: 10px; }
+  .brand-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .masthead h1 {
+    font: 650 18px/1.22 var(--sans);
+    margin: 0;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .masthead .lead {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .icon-btn {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .14s ease, color .14s ease, border-color .14s ease;
+  }
+  .icon-btn:hover {
+    background: var(--subtle);
+    color: var(--ink);
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 10px 10px;
+  }
+  .figures div {
+    display: flex;
+    flex-direction: column;
+    padding: 0 4px;
+  }
+  .figures div + div {
+    border-left: 1px solid var(--border);
+    padding-left: 10px;
+  }
+  .figures b {
+    font: 650 15.5px/1.15 var(--sans);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .figures span {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .section { display: flex; flex-direction: column; }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font: 600 12px/1.2 var(--sans);
+    color: var(--ink-2);
+    margin: 0 0 8px;
+    letter-spacing: -0.005em;
+  }
+  .sec-head h2 { margin: 0; }
+
+  /* --------------------------------------------------------------- arama */
+  .searchbox {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .searchbox .s-ic {
+    position: absolute;
+    left: 10px;
+    color: var(--muted);
+    pointer-events: none;
+    display: flex;
+  }
+  input[type=search] {
+    width: 100%;
+    padding: 8px 30px 8px 33px;
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--subtle);
+    color: var(--ink);
+    transition: background .14s ease, border-color .14s ease, box-shadow .14s ease;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input[type=search]::placeholder { color: var(--muted); }
+  input[type=search]::-webkit-search-cancel-button { display: none; }
+  input[type=search]:hover { border-color: var(--border-strong); }
+  input[type=search]:focus {
+    outline: none;
+    background: var(--raised);
+    border-color: var(--focus);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  .q-clear {
+    position: absolute;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  .q-clear:hover { background: var(--subtle-hover); color: var(--ink); }
+
+  .qopts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+    user-select: none;
+    transition: background .14s ease, border-color .14s ease, color .14s ease;
+  }
+  .chip:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+  .chip input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+  .chip:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .chip .c-box {
+    width: 12px;
+    height: 12px;
+    border-radius: 3.5px;
+    border: 1.25px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    transition: background .14s ease, border-color .14s ease;
+  }
+  .chip .c-box svg { opacity: 0; transform: scale(.7); transition: opacity .12s ease, transform .12s ease; }
+  .chip.on {
+    background: var(--active-bg);
+    border-color: var(--active-bg);
+    color: var(--active-ink);
+  }
+  .chip.on .c-box {
+    background: var(--active-ink);
+    border-color: var(--active-ink);
+    color: var(--active-bg);
+  }
+  .chip.on .c-box svg { opacity: 1; transform: scale(1); }
+
+  .hint {
+    font-size: 11.5px;
+    line-height: 1.48;
+    color: var(--muted);
+    margin: 7px 0 0;
+  }
+
+  /* ------------------------------------------------------- kaynak seçici */
+  .segmented {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+  }
+  .segmented.many {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .segmented button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    flex: 1;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .14s ease, color .14s ease, box-shadow .14s ease;
+  }
+  .segmented button .s-lbl { font-size: 11.5px; font-weight: 500; line-height: 1.2; }
+  .segmented button .s-cnt {
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .segmented button:hover { color: var(--ink); background: var(--subtle-hover); }
+  .segmented button[aria-pressed="true"] {
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--border);
+  }
+  .segmented button[aria-pressed="true"] .s-lbl { font-weight: 600; }
+  .segmented button[aria-pressed="true"] .s-cnt { color: var(--ink-2); }
+
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .14s ease, background .14s ease;
+  }
+  .switch-row:hover { border-color: var(--border); }
+  .switch-row .sw-text {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .switch-row .n {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .switch-wrap {
+    position: relative;
+    flex: none;
+    width: 32px;
+    height: 18px;
+  }
+  .switch-wrap input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+  }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
+    background: var(--border-strong);
+    transition: background .16s ease;
+  }
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .24);
+    transition: transform .16s cubic-bezier(.22, 1, .36, 1);
+  }
+  .switch-wrap input:checked + .switch-track { background: var(--focus); }
+  .switch-wrap input:checked + .switch-track::after { transform: translateX(14px); }
+  .switch-wrap input:focus-visible + .switch-track {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------------------------------------------------------- dil listesi */
+  .legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .legend > li {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: background .12s ease, opacity .14s ease;
+  }
+  .legend > li::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--pct, 0%);
+    background: var(--bar-fill);
+    pointer-events: none;
+    transition: width .22s ease, background .14s ease;
+  }
+  .legend > li > * { position: relative; z-index: 1; }
+  .legend > li:hover { background: var(--subtle); }
+  .legend > li.dim { opacity: .36; }
+  .legend > li.solo {
+    background: var(--subtle);
+    box-shadow: inset 2.5px 0 0 var(--focus);
+  }
+  .legend > li.solo::before { background: var(--bar-active); }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .legend .nm {
+    flex: 1;
+    font-size: 12.5px;
+    font-weight: 450;
+    color: var(--ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .legend > li.solo .nm { font-weight: 600; }
+  .legend .ct {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sublist {
+    list-style: none;
+    margin: 2px 0 6px 14px;
+    padding: 4px 0 4px 10px;
+    border-left: 1px solid var(--border);
+  }
+  .sublist li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+  }
+  .sublist .dot { width: 7px; height: 7px; }
+  .sublist .nm { flex: 1; font-size: 12px; color: var(--ink-2); }
+  .sublist .ct {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ghost-btn {
+    border: 0;
+    background: transparent;
+    padding: 2px 6px;
+    margin: -2px -6px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--focus);
+    cursor: pointer;
+    transition: background .12s ease;
+  }
+  .ghost-btn:hover { background: var(--subtle); }
+
+  .textlink {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-size: inherit;
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--border-strong);
+    cursor: pointer;
+  }
+  .textlink:hover { text-decoration-color: currentColor; }
+
+  /* --------------------------------------------------------- panel altlığı */
+  .rail-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .source {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .source cite { font-style: italic; }
+
+  .byline {
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .byline .who {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .byline a.site {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .byline a.site:hover { color: var(--ink); }
+
+  /* --------------------------------------------------------------- sahne */
+  .stage {
+    position: relative;
+    overflow: hidden;
+    background: var(--stage);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas.dragging { cursor: grabbing; }
+
+  /* Sol üst: panel kapalıyken geri açma düğmesi */
+  .rail-open {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--ink);
+    font: 500 12.5px/1 var(--sans);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: background .14s ease, border-color .14s ease;
+  }
+  .rail-open:hover { background: var(--glass-strong); border-color: var(--border-strong); }
+  .shell.collapsed .rail-open { display: inline-flex; }
+
+  /* Sağ üst yüzer araç çubuğu */
+  .topbar {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 500 12px/1 var(--sans);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .13s ease, color .13s ease;
+  }
+  .tbtn:hover { background: var(--subtle); color: var(--ink); }
+  .tbtn.icon-only { width: 30px; padding: 0; justify-content: center; }
+  .tbtn[aria-pressed="true"].toggle-active {
+    background: var(--subtle-hover);
+    color: var(--ink);
+  }
+  .vsep {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    margin: 0 3px;
+    flex: none;
+  }
+
+  /* Sağ alt 3B görünüm kontrolleri */
+  .dock {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .compass {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    z-index: 4;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border-soft);
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* İmleç altındaki aktif nokta halkası */
+  #reticle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--stage);
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    will-change: transform;
+    transition: opacity .08s ease;
+  }
+
+  /* ------------------------------------------------- küme etiketleri */
+  #labels { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  #labels.hidden { display: none; }
+  .clabel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px 4px 7px;
+    max-width: 26ch;
+    font: 500 11.5px/1.32 var(--sans);
+    color: var(--ink);
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-xs);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity .15s ease;
+  }
+  .clabel.faded { opacity: .24; }
+  .clabel .dot { width: 7px; height: 7px; }
+
+  /* ------------------------------------------------------- araç ipucu */
+  #tip {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .1s ease;
+    z-index: 6;
+    background: var(--glass-strong);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    width: max-content;
+    max-width: 310px;
+    box-shadow: var(--shadow-md);
+  }
+  #tip .tip-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #tip .hw {
+    font: 650 16px/1.2 var(--sans);
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  #tip .lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    margin-top: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--subtle);
+  }
+  #tip .lg .dot { width: 7px; height: 7px; }
+  #tip .gl {
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--ink);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-soft);
+  }
+  #tip .others {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  #tip .others .sn { color: var(--muted); }
+  #tip .others .cur { color: var(--ink); font-weight: 600; }
+  #tip .others .og { display: flex; align-items: center; gap: 6px; }
+  #tip .others .dot { width: 7px; height: 7px; }
+  #tip .fam {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  /* --------------------------------------------------- açılır sayfalar */
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--backdrop);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .2s ease, visibility .2s ease;
+  }
+  .sheet.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .sheet-inner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(680px, 100%);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(28px);
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+  }
+  .sheet.open .sheet-inner { transform: translateX(0); }
+
+  .sheet-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px clamp(20px, 4vw, 40px);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .sheet-head h3 {
+    font: 650 18px/1.2 var(--sans);
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--ink);
+  }
+  .sheet-close {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--subtle);
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .13s ease, color .13s ease, border-color .13s ease;
+  }
+  .sheet-close:hover {
+    background: var(--subtle-hover);
+    color: var(--ink);
+    border-color: var(--border-strong);
+  }
+
+  .sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px clamp(20px, 4vw, 40px) 64px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .prose { max-width: 62ch; }
+  .prose .standfirst {
+    font-size: 15px;
+    line-height: 1.68;
+    color: var(--ink-2);
+    margin: 0 0 26px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .prose h4 {
+    font: 650 14.5px/1.3 var(--sans);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin: 28px 0 10px;
+  }
+  .prose p {
+    margin: 0 0 13px;
+    font-size: 14px;
+    line-height: 1.68;
+    color: var(--ink-2);
+  }
+  .prose strong { color: var(--ink); font-weight: 600; }
+  .prose ul { margin: 0 0 14px; padding-left: 18px; }
+  .prose li {
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+  .prose code {
+    font: 12.5px/1.4 var(--mono);
+    background: var(--subtle);
+    border: 1px solid var(--border-soft);
+    color: var(--ink);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+  .prose .fig {
+    font: 12.5px/1.7 var(--mono);
+    color: var(--ink);
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    padding: 13px 16px;
+    margin: 0 0 15px;
+    overflow-x: auto;
+    white-space: pre;
+    border-radius: 10px;
+  }
+  .prose .caveat {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 16px 0;
+  }
+  .prose .colophon {
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  /* --------------------------------------------------------------- tablo */
+  #table-sheet .prose { max-width: none; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  caption {
+    text-align: left;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.58;
+    margin-bottom: 16px;
+    max-width: 62ch;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px 8px 0;
+    border-bottom: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+  th {
+    font: 600 11.5px/1.2 var(--sans);
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  tbody tr:hover td { background: var(--subtle); }
+  tbody tr td:first-child { padding-left: 8px; border-radius: 6px 0 0 6px; }
+  tbody tr td:last-child { padding-right: 8px; border-radius: 0 6px 6px 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pct-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .pct-bar {
+    width: 36px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--subtle-hover);
+    overflow: hidden;
+    display: inline-block;
+  }
+  .pct-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+  }
+
+  /* -------------------------------------------------------- mobil düzen */
+  @media (max-width: 880px) {
+    .shell,
+    .shell.collapsed {
+      grid-template-columns: 1fr;
+      height: auto;
+      min-height: 100vh;
+    }
+    .shell.collapsed .rail {
+      visibility: visible;
+      overflow: visible;
+    }
+    .stage {
+      order: -1;
+      height: 60vh;
+      min-height: 360px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rail {
+      border-right: 0;
+      overflow: visible;
+    }
+    #rail-toggle,
+    .rail-open,
+    .compass { display: none !important; }
+    .topbar { top: 10px; right: 10px; max-width: calc(100% - 20px); overflow-x: auto; }
+    .dock { right: 10px; bottom: 10px; }
+  }
+  @media (max-width: 520px) {
+    .tbtn span { display: none; }
+    .tbtn { width: 32px; padding: 0; justify-content: center; }
+    .dock .tbtn span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <aside class="rail" id="rail">
+    <div class="masthead">
+      <div class="brand-row">
+        <h1>__H1__</h1>
+        <button class="icon-btn" id="rail-toggle" type="button"
+                title="Paneli gizle" aria-label="Paneli gizle">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+               stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+            <polyline points="15 9 12 12 15 15"/>
+          </svg>
+        </button>
+      </div>
+      <p class="lead">Türkçe sözcüklerin anlam yakınlığına göre dizildiği üç
+        boyutlu bir harita. Her renk ayrı bir dil ailesini gösteriyor.</p>
+      <div class="figures">
+        <div><b id="f-total">—</b><span>sözcük</span></div>
+        <div><b id="f-lang">—</b><span>köken dili</span></div>
+        <div><b id="f-shown">—</b><span>görünen</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Ara</h2>
+      <div class="searchbox">
+        <span class="s-ic" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round"
+               stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </span>
+        <input type="search" id="q" placeholder="Sözcük veya anlam ara…"
+               autocomplete="off" aria-describedby="q-hint">
+        <button class="q-clear" id="q-clear" type="button" hidden
+                aria-label="Aramayı temizle" title="Temizle">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="qopts" role="group" aria-label="Arama seçenekleri">
+        <label class="chip" title="Tanım metninde arama yapmaz, sadece sözcük adlarına bakar">
+          <input type="checkbox" id="q-word">
+          <span class="c-box" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 12 12" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                 stroke-linejoin="round"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>
+          </span>
+          <span>Sadece madde başında</span>
+        </label>
+        <label class="chip" title="Başka bir sözcüğün içinde geçenleri değil, tam olarak yazılan sözcüğü bulur">
+          <input type="checkbox" id="q-exact">
+          <span class="c-box" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 12 12" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                 stroke-linejoin="round"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>
+          </span>
+          <span>Tam sözcük</span>
+        </label>
+      </div>
+      <p class="hint" id="q-hint">Bulunan sözcükler öne çıkar, diğerleri geri planda kalır.</p>
+    </div>
+
+    <div class="section" id="src-section">
+      <h2>Kaynak</h2>
+      <div class="segmented" id="srcseg" role="group" aria-label="Kaynak seçimi"></div>
+      <p class="hint" id="src-hint" hidden>Bir sözlük seçtiğinizde haritada
+        yalnızca o kaynakta kökeni verilen sözcükler kalır, renkler de buna
+        göre güncellenir.</p>
+      <label class="switch-row" id="diffwrap" hidden
+             title="En az iki sözlüğün farklı dil ailesine bağladığı sözcükleri gösterir">
+        <span class="sw-text">
+          <span>Sözlüklerin farklı köken verdiği sözcükler</span>
+          <span class="n" id="diffn"></span>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" id="diff">
+          <span class="switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <h2>Dil aileleri</h2>
+        <button class="ghost-btn" id="reset" type="button" hidden>Tümünü göster</button>
+      </div>
+      <ul class="legend" id="legend"></ul>
+      <p class="hint">
+        Bir aileye tıkladığınızda haritada sadece ona bağlı sözcükler kalır
+        ve altındaki diller açılır. Karşılaştırmak için birden fazla seçim
+        yapabilirsiniz.
+      </p>
+    </div>
+
+    <div class="rail-foot">
+      <p class="hint" style="margin:0">
+        Verilerin sözlüklerden nasıl derlendiğini ve haritanın nasıl
+        oluşturulduğunu
+        <button class="textlink" id="open-method" type="button">yöntem bölümünde</button>
+        okuyabilirsiniz.
+      </p>
+      <p class="source">Kaynaklar: __SOURCES_SHORT__.</p>
+      <p class="byline">
+        <span class="who">Emre Kızılkaya</span>
+        <a class="site" href="https://emrekizilkaya.com" target="_blank"
+           rel="noopener noreferrer">emrekizilkaya.com</a>
+      </p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="cv" aria-label="Sözcüklerin üç boyutlu semantik dağılımı"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="reticle" aria-hidden="true"></div>
+    <div id="tip" role="status" aria-live="polite"></div>
+
+    <button class="rail-open" id="rail-open" type="button"
+            title="Paneli göster" aria-label="Paneli göster">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <line x1="9" y1="3" x2="9" y2="21"/>
+        <polyline points="13 9 16 12 13 15"/>
+      </svg>
+      <span>Paneli aç</span>
+    </button>
+
+    <div class="topbar">
+      <button class="tbtn" id="open-table" type="button" title="Dil tablosu">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+          <line x1="9" y1="10" x2="9" y2="20"/>
+        </svg>
+        <span>Dil tablosu</span>
+      </button>
+      <button class="tbtn" id="open-method-top" type="button" title="Yöntem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span>Yöntem</span>
+      </button>
+      <!--INDIRME-->
+      <span class="vsep" aria-hidden="true"></span>
+      <button class="tbtn icon-only" id="theme-btn" type="button"
+              aria-label="Temayı değiştir" title="Temayı değiştir"></button>
+    </div>
+
+    <div class="dock" role="toolbar" aria-label="Harita kontrolleri">
+      <button class="tbtn toggle-active" id="labels-btn" type="button"
+              aria-pressed="true" title="Küme etiketlerini gizle veya göster">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+          <line x1="7" y1="7" x2="7.01" y2="7"/>
+        </svg>
+        <span>Etiketler</span>
+      </button>
+      <button class="tbtn" id="spin" type="button" title="Otomatik döndürme"></button>
+      <span class="vsep" aria-hidden="true"></span>
+      <button class="tbtn icon-only" id="zoom-out" type="button"
+              aria-label="Uzaklaş" title="Uzaklaş">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+      <button class="tbtn icon-only" id="zoom-in" type="button"
+              aria-label="Yakınlaş" title="Yakınlaş">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+      <button class="tbtn icon-only" id="home" type="button"
+              aria-label="Görünümü sıfırla" title="Görünümü sıfırla">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <polyline points="3 3 3 8 8 8"/>
+        </svg>
+      </button>
+    </div>
+
+    <p class="compass">Sürükleyerek döndürün · Tekerlekle yakınlaşın ·
+       Shift ile kaydırın · Bilgi için bir noktaya gelin</p>
+  </main>
+</div>
+
+<!-- ------------------------------------------------------------ yöntem -->
+<div class="sheet" id="method-sheet" role="dialog" aria-modal="true" aria-labelledby="method-title">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <h3 id="method-title">Yöntem</h3>
+      <button class="sheet-close" data-close type="button" aria-label="Kapat" title="Kapat (Esc)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="prose">
+        <p class="standfirst">
+          Türkçenin Etimoloji Atlası, beş farklı etimoloji sözlüğünün Türkçe
+          sözcükler için verdiği köken bilgilerini tek bir haritada bir araya
+          getiriyor. Haritayı <a href="https://emrekizilkaya.com" target="_blank"
+          rel="noopener noreferrer">Emre Kızılkaya</a> hazırladı. Verilerin
+          sözlüklerden nasıl derlendiğini ve haritanın nasıl oluşturulduğunu
+          aşağıda bulabilirsiniz.
+        </p>
+
+        <h4>Sözlükler</h4>
+        <ul>
+          <li><strong>Andreas Tietze</strong>, <cite>Tarihi ve Etimolojik
+            Türkiye Türkçesi Lugatı</cite>: Avusturyalı Türkoloğun, Türkiye
+            Türkçesinin sözvarlığını tarihî tanıklar ve köken bilgisiyle ele
+            aldığı temel başvuru kaynağı. TÜBA baskısı 10 cilt ve yaklaşık
+            5.700 sayfadan oluşuyor.</li>
+          <li data-needs="N"><strong>Sevan Nişanyan</strong>, <cite>Nişanyan
+            Sözlük</cite>: Çağdaş Türkçenin etimolojisini derleyen çevrimiçi
+            veri tabanı.</li>
+          <li data-needs="E"><strong>Hasan Eren</strong>, <cite>Türk Dilinin
+            Etimolojik Sözlüğü</cite>: Sözcükleri diğer Türk dilleri ve komşu
+            dillerle karşılaştırarak inceleyen başvuru sözlüğü.</li>
+          <li data-needs="G"><strong>Tuncer Gülensoy</strong>, <cite>Türkiye
+            Türkçesindeki Türkçe Sözcüklerin Köken Bilgisi Sözlüğü</cite>:
+            Yalnızca Türkçe kökenli sözcüklere odaklanan iki ciltlik çalışma.</li>
+          <li data-needs="Y"><strong>İsmet Zeki Eyuboğlu</strong>, <cite>Türk
+            Dilinin Etimoloji Sözlüğü</cite>: Geniş bir sözvarlığını kısaltma
+            düzeni yerine düzyazıyla açıklayan etimoloji sözlüğü.</li>
+        </ul>
+
+        <h4>Harita nasıl okunur?</h4>
+        <p>
+          Haritadaki her nokta bir sözcüğü temsil eder; renkler ise o sözcüğün
+          geldiği dil ailesini gösterir. Bir sözcük birden fazla sözlükte
+          geçiyorsa bütün kaynakların verdiği köken bilgisi aynı noktada
+          toplanır ve imleci noktanın üzerine getirdiğinizde hepsi bir arada
+          görünür.
+        </p>
+        <p>
+          Sol çubuktaki <em>Kaynak</em> düğmeleriyle görünümü tek bir sözlüğe
+          daraltabilirsiniz. Bir kaynak seçildiğinde haritada sadece o sözlükte
+          kökeni belirtilen sözcükler kalır ve noktaların renkleri buna göre
+          güncellenir.
+        </p>
+
+        <h4>Köken ne anlama geliyor?</h4>
+        <p>
+          Burada köken, bir sözcüğün Türkçeye <strong>doğrudan</strong> geçtiği
+          dil anlamına gelir. Örneğin Türkçeye Fransızcadan girmiş bir sözcüğün
+          kökeni, Fransızcaya Latinceden geçmiş olsa bile Fransızca kabul edilir.
+        </p>
+        <p>
+          Eki veya parçalarından biri yabancı kökenli olsa da Türkçede üretilmiş
+          sözcükler <strong>Türkçe</strong> sayılır. Tietze, <em>çevirmen</em>
+          sözcüğünü İngilizceden alıntı saymaz; onu Türkçe <em>çevir-</em>
+          köküne İngilizceden alınan <em>-men</em> eki getirilerek Türkçede
+          türetilmiş bir sözcük olarak açıklar. Aynı şekilde <em>bayraktar</em>
+          (bayrak + Farsça -dar) ve <em>karasevda</em> (kara + sevda) da Türkçe
+          kabul edilir.
+        </p>
+        <p>
+          Sözlük yazarı bir sözcüğü açıkça Eski Türkçe, Orta Türkçe veya Eski
+          Osmanlıca bir biçime bağlıyorsa köken olarak o dönem kaydedilir.
+          Kökenin bilinmediği belirtilmişse kayıt <em>bilinmiyor</em> olarak
+          görünür; herhangi bir köken önerilmeyen ya da sadece başka bir maddeye
+          gönderme yapan girdiler ise o sözlükte kökensiz bırakılır.
+        </p>
+
+        <h4>Kökenler sözlüklerden nasıl çıkarıldı?</h4>
+        <p>
+          Her sözlüğün kendi yazım düzeni ve kısaltma geleneği olduğu için,
+          köken bilgileri her kaynak için ayrı kurallarla ayıklandı:
+        </p>
+        <ul>
+          <li><strong>Tietze:</strong> Köken dili <code>&lt;</code> işaretinden
+            sonra kısaltmayla verilir ve bu kısaltmalar eserin kendi listesine
+            göre açılır. Ancak bazı maddelerde bağlama bakmak gerekir; işaretten
+            sonra bir dil değil bir araştırmacının adı gelebilir
+            (<code>&lt; M. Räsänen'e göre Fa. vaznan</code> → Farsça) ya da
+            ihtiyatlı ifadeleri ayırt etmek gerekebilir (<code>belki İt.</code>
+            İtalyanca sayılırken <code>belki bir yer isminden</code> ifadesi bir
+            dil kökeni olarak alınmaz).</li>
+          <li data-needs="N"><strong>Nişanyan:</strong> Etimoloji açıklamasında
+            kalın yazılan ilk dil adı kaynak olarak alınır
+            (<em>“<strong>Farsça</strong> bān ‘güden, bakan’ sözcüğünden
+            alıntıdır”</em> → Farsça). <code>Arapça (Suriye)</code> gibi bölgesel
+            nitelemeler ana dile indirgenir. Yansıma sözcükler, ünlemler, ticari
+            markalar ve özel adlar için köken kaydedilmez; aynı yazılışlı
+            eşsesli maddeler ise (<em>kav</em> ‘ağaç kabuğu’, <em>kav2</em> ‘içki
+            mahzeni’) ayrı kayıtlar halinde tutulur.</li>
+          <li data-needs="E"><strong>Eren:</strong> Kaynak dil
+            <code>&lt;</code> işaretinden sonra kısaltmayla verilir ve köken
+            zinciri geriye doğru izlenir; burada Türkçeye en yakın halka esas
+            alınır (<code>&lt; R … &lt; İtal …</code> zincirinde Rumca, yani
+            Yunanca). Kısaltma kullanılmayan maddelerde <em>“Farsçadan
+            alınmıştır”</em> gibi düzyazı ifadelerine bakılır.</li>
+          <li data-needs="G"><strong>Gülensoy:</strong> Köken bilgisi
+            <code>&lt;</code>, <code>=</code>, <code>—</code> veya
+            <code>→</code> işaretlerinden sonra verilir; bu işaretleri izleyen
+            ilk dil ya da dönem adı köken olarak alınır. Maddelerin büyük bölümü
+            bir Türkçe köke ya da Eski ve Orta Türkçe biçimlere dayanır.</li>
+          <li data-needs="Y"><strong>Eyuboğlu:</strong> Kısaltma yerine düzyazı
+            kullanıldığı için madde başından sonra geçen ilk dil adı kaynak
+            sayılır. <em>“… geçmiştir”</em> biçimindeki aktarım zincirlerinde
+            Türkçeye en yakın halka seçilir; madde sonundaki diğer dillerdeki
+            karşılık listeleri ise köken olarak değerlendirilmez.</li>
+        </ul>
+        <p data-needs="E,G,Y">
+          Basılı eserler olan Eren, Gülensoy ve Eyuboğlu'nun yaklaşık 1.700
+          sayfalık taramaları Tesseract'ın Türkçe modeliyle metne dönüştürüldü.
+          İki sütunlu sayfalarda sütunlar önce metin yoğunluğuna göre birbirinden
+          ayrıldı, her sütunun eğikliği ayrı ayrı düzeltildi ve yeni maddeler,
+          ilk satırın devam satırlarına göre biraz daha soldan başlamasından
+          ayırt edildi.
+        </p>
+        <p>
+          Sözlükler aynı kısaltmayı farklı diller için kullanabildiğinden bütün
+          kısaltmalar ortak bir dil kodu sisteminde birleştirildi. Örneğin
+          <code>Rom.</code> kısaltması Tietze'de Çingeneceye (Romani),
+          Gülensoy'da ise Romenceye karşılık gelir; Gülensoy'daki
+          <code>Rum.</code> ile Eren'deki <code>R</code> de Rumcayı, yani
+          Yunancayı gösterir.
+        </p>
+        <p>
+          Maddelerin büyük çoğunluğu bu kurallarla doğrudan çözümlendi.
+          Kuralların net bir karar veremediği, yoruma açık maddeler ise
+          bilgisayarda yerel olarak çalışan bir dil modeliyle (Ministral 3 14B)
+          değerlendirildi. Modelin ürettiği her sonuç tanımlı dil kodları
+          listesiyle denetlendi ve listede bulunmayan hiçbir değer veriye
+          alınmadı. Türkçede türetilmiş sözcükler ile sadece başka bir maddeye
+          gönderme yapan girdiler yazım kalıplarına dayalı kurallarla belirlendi.
+        </p>
+        <p data-needs="E,G,Y">
+          Kurallarla çözülen maddelerin oranı sözlüğe göre değişiyor: Tietze'de
+          maddelerin yaklaşık dörtte üçü, Gülensoy'da %98'i, Eren'de %83'ü ve
+          Eyuboğlu'nda %82'si doğrudan kurallarla belirlendi. Sağlama yapmak
+          amacıyla Eren, Gülensoy ve Eyuboğlu'ndan kuralların kesin sonuç verdiği
+          150'şer madde bir de dil modeline soruldu. İki yöntem dil ailesi
+          düzeyinde Eren'de %91,5, Gülensoy'da %96,6 ve Eyuboğlu'nda %92,4
+          oranında örtüştü; farklı sonuç çıkan maddeler incelendiğinde çoğunlukla
+          kuralların doğru olduğu görüldü.
+        </p>
+        <p class="caveat">
+          Her sözlüğün kapsamı ve yaklaşımı farklı olduğu için dağılımları buna
+          göre değerlendirmek gerekir. Tietze tarihî metinlere ve ağız
+          sözvarlığına geniş yer verir.
+          <span data-needs="N">Nişanyan çağdaş Türkçeyi merkeze alır ve Batı
+          dillerinden geçen sözcüklerde daha kapsamlıdır.</span>
+          <span data-needs="G">Gülensoy yalnızca Türkçe sözcükleri ele aldığı
+          için kayıtlarının neredeyse tamamı Türk dilleri altında yer alır.</span>
+          <span data-needs="E">Eren kökeni belirsiz sözcükleri de sözlüğe alıp
+          bunu açıkça belirttiğinden <em>bilinmiyor</em> oranı onda daha
+          yüksektir.</span>
+          <span data-needs="Y">Eyuboğlu'nun Sümerce veya Hititçeye uzanan bazı
+          köken önerileri dilbilim çevrelerinde genel kabul görmez; haritada bu
+          kayıtlar yazarın kendi yaklaşımını yansıtır.</span>
+        </p>
+
+        <div data-multi hidden>
+        <h4>Sözlükler nasıl eşleştirildi?</h4>
+        <p>
+          Aynı sözcük farklı sözlüklerde ufak yazım farklarıyla geçebildiği için
+          eşleştirme yapılırken madde başları küçük harfe çevrilir, düzeltme
+          işaretleri kaldırılır ve eğik çizgiyle verilen biçimler ayrı ayrı ele
+          alınır.
+          <span data-needs="Y">Eyuboğlu fiilleri mastar biçiminde
+          (<em>gelmek</em>) verdiği için, başka bir sözlükte fiil kökü
+          (<em>gel-</em>) bulunduğunda iki kayıt birbiriyle eşleştirilir.</span>
+          <span data-needs="N">Karşılaştırmada Nişanyan'ın <em>Türkiye
+          Türkçesi</em> etiketi, diğer sözlüklerdeki <em>Türkçe</em> etiketiyle
+          bir tutulur.</span>
+        </p>
+        <p>
+          Yazılışı aynı, anlamı farklı eşsesli sözcüklerde (örneğin Tietze'de
+          dört ayrı <em>kav</em> maddesi bulunur) yanlış eşleştirmeyi önlemek
+          için ek bir kural uygulanır. Bir sözcüğün bilgi kartında başka bir
+          sözlüğün kökeni gösterilirken, o sözlükte aynı dil ailesine giren bir
+          karşılık varsa o seçilir; farklı dil ailelerinden birden fazla eşsesli
+          bulunup hiçbiri örtüşmüyorsa hangisinin aynı sözcük olduğu
+          kestirilemeyeceği için o kaynağın kökeni eklenmez. Diğer sözlükte o
+          yazılışla tek bir madde varsa böyle bir ayrım yapılamadığından, o
+          maddenin kökeni aynı yazılışlı tüm kayıtlarda görünür.
+        </p>
+        <p>
+          <em>Dil tablosu</em> penceresinin altındaki karşılaştırma tablosu, her
+          sözlük çiftinin ortak sözcüklerde hangi oranda aynı dili ve aynı dil
+          ailesini verdiğini gösterir. Sol çubuktaki <em>Sözlüklerin farklı köken
+          verdiği sözcükler</em> seçeneği ise en az iki sözlüğün farklı dil
+          ailesine bağladığı sözcükleri öne çıkararak kökeni tartışmalı maddeleri
+          görmeyi kolaylaştırır.
+        </p>
+        </div>
+
+        <h4>Arama</h4>
+        <p>
+          Arama kutusu varsayılan olarak hem madde başlarını hem de tanımları
+          tarar; yazdığınız ifadenin madde başında ya da tanımda geçmesi
+          yeterlidir. Yalnızca sözcük adlarında arama yapmak için <em>Sadece
+          madde başında</em> seçeneğini, başka bir sözcüğün parçası olan
+          sonuçları dışarıda bırakmak için de <em>Tam sözcük</em> seçeneğini
+          işaretleyebilirsiniz. Örneğin bu seçenek açıkken <code>şose</code>
+          araması <em>redöşose</em> maddesini getirmez.
+        </p>
+
+        <h4>Anlam uzayı</h4>
+        <p>
+          Haritada birbirine yakın konumlanan sözcükler anlam bakımından da
+          yakındır. Bunu sağlamak için her sözcük, madde başı ve Türkçe tanımıyla
+          birlikte sayısal bir vektöre dönüştürüldü. Yalnızca madde başını
+          kullanmak yetmiyor; ağız sözcükleri ve Osmanlıca terimler çok olduğu
+          için model anlamdan çok yazım benzerliğine göre gruplama yapıyor ve
+          örneğin <em>deve</em> sözcüğünün komşuları <em>dar, dans, derin</em>
+          olabiliyor. Tanımlar eklendiğinde ise anlam ilişkileri belirginleşiyor:
+        </p>
+        <div class="fig">ismet   →  temiz · pak · pampak · mısmıl · akpak · nazif
+kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div>
+        <p>
+          Bu vektörler yerel olarak çalışan Qwen3-Embedding-8B modeliyle üretildi.
+          4.096 boyutlu vektörler önce temel bileşenler analiziyle (PCA) 50
+          boyuta, ardından UMAP yöntemiyle üç boyuta indirgendi. Haritadaki
+          eksenlerin tek başına bir karşılığı yoktur; belirleyici olan,
+          noktaların birbirine yakınlığıdır. Tanımı bulunmayan sözcükler bu uzaya
+          yerleştirilemediği için haritada yer almıyor.
+        </p>
+        <p>
+          Bunu görmek için arama kutusuna <code>gemi</code> yazabilirsiniz:
+          denizcilik terimlerinin bir arada yoğunlaştığı, büyük çoğunluğu
+          İtalyanca veya Venedikçe kökenli belirgin bir küme ortaya çıkar.
+          Haritadaki etiketler de bu tür anlam öbeklerini işaretler.
+        </p>
+        <!--INDIRME_NOT-->
+
+        <p class="colophon">
+          Kaynaklar: __SOURCES__.
+          Bu harita, sözlüklerdeki köken bilgilerinin otomatik yöntemlerle
+          derlenmiş bir görselleştirmesidir ve kaynak eserlerin yerini tutmaz.
+          Haritayı hazırlayan <a href="https://emrekizilkaya.com" target="_blank"
+          rel="noopener noreferrer">Emre Kızılkaya</a>, bir maddeyi kaynak olarak
+          kullanmadan önce ilgili sözlüğü edinip özgün kaydına bakmanızı önerir.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ------------------------------------------------------------- tablo -->
+<div class="sheet" id="table-sheet" role="dialog" aria-modal="true" aria-labelledby="table-title">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <h3 id="table-title">Köken dilleri</h3>
+      <button class="sheet-close" data-close type="button" aria-label="Kapat" title="Kapat (Esc)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="prose">
+        <div class="tablewrap">
+          <table>
+            <caption>Haritada renklerle sadece en büyük beş dil ailesi ayrıldığı
+              için, veri setindeki tüm köken dillerini, bağlı oldukları aileleri
+              ve sözcük sayılarını bu tabloda görebilirsiniz.</caption>
+            <thead>
+              <tr><th>Dil</th><th>Aile</th><th class="num">Sözcük</th>
+                  <th class="num">Pay %</th></tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div id="pairs-wrap" hidden>
+          <h4 style="margin-top:32px">Sözlükler arası uyuşma</h4>
+          <div class="tablewrap">
+            <table>
+              <caption>Her iki sözlükte de kökeni belirtilen ortak sözcüklerde,
+                aynı dilin ve aynı dil ailesinin verilme oranları. Eşsesli
+                maddelerde kökenlerden en az birinin örtüşmesi uyuşma kabul
+                edildi.</caption>
+              <thead>
+                <tr><th>Sözlükler</th><th class="num">Ortak sözcük</th>
+                    <th class="num">Aynı dil %</th><th class="num">Aynı aile %</th></tr>
+              </thead>
+              <tbody id="pairs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("payload").textContent);
+  const N = D.x.length;
+  const nf = (n) => n.toLocaleString("tr-TR");
+  const esc = (s) => String(s).replace(/[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const hexRGB = (h) => [
+    parseInt(h.slice(1, 3), 16) / 255,
+    parseInt(h.slice(3, 5), 16) / 255,
+    parseInt(h.slice(5, 7), 16) / 255,
+  ];
+
+  const isDark = () => document.documentElement.dataset.theme === "dark";
+  const famCol = (f) => (isDark() ? (f.colorDark || f.color) : f.color);
+  const langCol = (l) => (isDark() ? (l.colorDark || l.color) : l.color);
+
+  document.getElementById("f-total").textContent = nf(N);
+  document.getElementById("f-lang").textContent = D.languages.length;
+
+  const langFam = D.languages.map((l) => l.family);
+  const SRC = D.s || new Array(N).fill(0);
+  const SOURCES = D.sources || [];
+  const O = D.o || SOURCES.map((_, k) => D.l.map((l, i) => (SRC[i] === k ? l : -1)));
+  const MULTI = SOURCES.length > 2;
+  const picked = new Set();
+  let srcFilter = -1;
+  let diffOnly = false;
+  let query = "";
+  const match = new Uint8Array(N).fill(1);
+  const cur = Int32Array.from(D.l);
+
+  const diff = new Uint8Array(N);
+  let nDiff = 0;
+  for (let i = 0; i < N; i++) {
+    let f0 = -1;
+    for (let k = 0; k < O.length; k++) {
+      const l = O[k][i];
+      if (l < 0) continue;
+      const f = langFam[l];
+      if (f0 < 0) f0 = f;
+      else if (f !== f0) { diff[i] = 1; nDiff++; break; }
+    }
+  }
+
+  /* ------------------------------------------------------------------ GL */
+  const cv = document.getElementById("cv");
+  const gl = cv.getContext("webgl", { antialias: true, alpha: false });
+  if (!gl) {
+    document.querySelector(".stage").insertAdjacentHTML("beforeend",
+      '<p style="padding:28px;max-width:44ch">Bu harita WebGL gerektiriyor ' +
+      'ancak tarayıcınız bunu desteklemiyor. Dil tablosunu yine de açıp ' +
+      'inceleyebilirsiniz.</p>');
+    return;
+  }
+
+  const VS = `
+    attribute vec3 pos;
+    attribute vec3 col;
+    attribute float state;      // 0 gizli · 1 soluk · 2 normal · 3 vurgulu
+    uniform mat4 mvp;
+    uniform float pointScale;
+    varying vec3 vCol; varying float vState; varying float vDepth;
+    void main() {
+      vec4 p = mvp * vec4(pos, 1.0);
+      gl_Position = p;
+      float d = max(p.w, 0.001);
+      gl_PointSize = clamp(pointScale * (state > 2.5 ? 6.8 : 4.4) / d, 2.0, 28.0);
+      vCol = col; vState = state;
+      vDepth = clamp((d - 110.0) / 420.0, 0.0, 1.0);
+    }`;
+
+  const FS = `
+    precision mediump float;
+    varying vec3 vCol; varying float vState; varying float vDepth;
+    uniform vec3 surface;
+    uniform float uDark;
+    void main() {
+      if (vState < 0.5) discard;
+      vec2 d = gl_PointCoord - vec2(0.5);
+      float r = dot(d, d);
+      if (r > 0.25) discard;
+      float edge = smoothstep(0.25, 0.14, r);
+      float fog = mix(0.22, 0.34, uDark);
+      vec3 c = mix(vCol, surface, vDepth * fog);
+      if (vState > 2.5) {
+        c = mix(c, vec3(1.0), smoothstep(0.11, 0.0, r) * 0.28 * uDark);
+      }
+      float dimAlpha = mix(0.085, 0.13, uDark);
+      float a = edge * (vState < 1.5 ? dimAlpha : (vState > 2.5 ? 1.0 : 0.92));
+      gl_FragColor = vec4(c, a);
+    }`;
+
+  const sh = (t, s) => {
+    const o = gl.createShader(t);
+    gl.shaderSource(o, s); gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(o));
+    return o;
+  };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+
+  const posArr = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    posArr[i * 3] = D.x[i]; posArr[i * 3 + 1] = D.y[i]; posArr[i * 3 + 2] = D.z[i];
+  }
+  const colArr = new Float32Array(N * 3);
+  const langRGBLight = D.languages.map((l) => hexRGB(l.color));
+  const langRGBDark = D.languages.map((l) => hexRGB(l.colorDark || l.color));
+  const stateArr = new Float32Array(N).fill(2);
+
+  function attrib(data, name, size) {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    const a = gl.getAttribLocation(prog, name);
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, size, gl.FLOAT, false, 0, 0);
+    return b;
+  }
+  attrib(posArr, "pos", 3);
+  const colBuf = attrib(colArr, "col", 3);
+  const stateBuf = attrib(stateArr, "state", 1);
+
+  const uMVP = gl.getUniformLocation(prog, "mvp");
+  const uScale = gl.getUniformLocation(prog, "pointScale");
+  const uSurface = gl.getUniformLocation(prog, "surface");
+  const uDark = gl.getUniformLocation(prog, "uDark");
+  const SURFACE_LIGHT = hexRGB("#f8f9fb");
+  const SURFACE_DARK = hexRGB("#0b0e14");
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  function recolor() {
+    const pal = isDark() ? langRGBDark : langRGBLight;
+    for (let i = 0; i < N; i++) {
+      const l = srcFilter < 0 ? D.l[i] : O[srcFilter][i];
+      cur[i] = l;
+      if (l < 0) continue;
+      const c = pal[l];
+      colArr[i * 3] = c[0]; colArr[i * 3 + 1] = c[1]; colArr[i * 3 + 2] = c[2];
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, colArr);
+  }
+
+  function syncGLTheme() {
+    const dark = isDark();
+    const s = dark ? SURFACE_DARK : SURFACE_LIGHT;
+    gl.uniform3fv(uSurface, s);
+    gl.uniform1f(uDark, dark ? 1.0 : 0.0);
+    gl.clearColor(s[0], s[1], s[2], 1);
+    recolor();
+  }
+
+  /* --------------------------------------------------------------- kamera */
+  const HOME = { az: 0.7, el: 0.32, dist: 255, tx: 0, ty: 0 };
+  const cam = Object.assign({}, HOME);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let spinning = !reduced;
+
+  function mvp() {
+    const { az, el, dist } = cam;
+    const ce = Math.cos(el), se = Math.sin(el);
+    const ca = Math.cos(az), sa = Math.sin(az);
+    const eye = [dist * ce * sa, dist * se, dist * ce * ca];
+    const z = eye.map((v) => v / dist);
+    let x = [z[2], 0, -z[0]];
+    const xl = Math.hypot(x[0], x[1], x[2]) || 1;
+    x = x.map((v) => v / xl);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2],
+               z[0] * x[1] - z[1] * x[0]];
+    const view = [
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -(x[0]*eye[0] + x[1]*eye[1] + x[2]*eye[2]) + cam.tx,
+      -(y[0]*eye[0] + y[1]*eye[1] + y[2]*eye[2]) + cam.ty,
+      -(z[0]*eye[0] + z[1]*eye[1] + z[2]*eye[2]), 1,
+    ];
+    const asp = cv.width / cv.height;
+    const f = 1 / Math.tan(0.475), near = 1, far = 4000;
+    const proj = [
+      f / asp, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) / (near - far), -1,
+      0, 0, (2 * far * near) / (near - far), 0,
+    ];
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++)
+      for (let r = 0; r < 4; r++) {
+        let s = 0;
+        for (let k = 0; k < 4; k++) s += proj[k * 4 + r] * view[c * 4 + k];
+        o[c * 4 + r] = s;
+      }
+    return o;
+  }
+
+  /* ---------------------------------------------------- ekran izdüşümü */
+  const sx = new Float32Array(N), sy = new Float32Array(N), sw = new Float32Array(N);
+  let projDirty = true, lastM = null;
+
+  function project(m) {
+    const hw = cv.width / 2, hh = cv.height / 2;
+    for (let i = 0; i < N; i++) {
+      const X = posArr[i*3], Y = posArr[i*3+1], Z = posArr[i*3+2];
+      const w = m[3]*X + m[7]*Y + m[11]*Z + m[15];
+      if (w <= 0.001) { sw[i] = -1; continue; }
+      sx[i] = (( m[0]*X + m[4]*Y + m[8]*Z  + m[12]) / w + 1) * hw;
+      sy[i] = ((-(m[1]*X + m[5]*Y + m[9]*Z + m[13]) / w) + 1) * hh;
+      sw[i] = w;
+    }
+    projDirty = false;
+  }
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); projDirty = true;
+    }
+  }
+
+  function frame() {
+    resize();
+    if (spinning) { cam.az += 0.0015; projDirty = true; }
+    const m = mvp(); lastM = m;
+    gl.uniformMatrix4fv(uMVP, false, m);
+    gl.uniform1f(uScale, 190 * Math.min(window.devicePixelRatio || 1, 2));
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, N);
+    placeLabels(m);
+    requestAnimationFrame(frame);
+  }
+
+  /* ------------------------------------------------- küme etiketleri */
+  const labelLayer = document.getElementById("labels");
+  const LABELS = (D.labels || []).map((L) => {
+    const el = document.createElement("div");
+    el.className = "clabel";
+    el.innerHTML =
+      `<span class="dot" style="background:${famCol(D.families[L.family])}"></span>` +
+      `<span>${esc(L.text)}</span>`;
+    labelLayer.appendChild(el);
+    return { ...L, el, dot: el.querySelector(".dot"), w: 0, h: 0, shown: false };
+  });
+  let labelsOn = true;
+
+  function measureLabels() {
+    for (const L of LABELS) {
+      L.w = L.el.offsetWidth;
+      L.h = L.el.offsetHeight;
+    }
+    for (const L of LABELS) { L.el.style.display = "none"; L.shown = false; }
+  }
+
+  function placeLabels(m) {
+    if (!labelsOn || !LABELS.length) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = cv.width / dpr, vh = cv.height / dpr;
+    const hw = cv.width / 2, hh = cv.height / 2;
+
+    const hide = (L) => {
+      if (L.shown) { L.el.style.display = "none"; L.shown = false; }
+    };
+
+    const cand = [];
+    for (const L of LABELS) {
+      const w = m[3]*L.x + m[7]*L.y + m[11]*L.z + m[15];
+      const visible = L.i != null
+        ? stateArr[L.i] > 0
+        : (srcFilter < 0 || (L.src ?? 0) === srcFilter) &&
+          !(picked.size > 0 && !picked.has(L.family));
+      if (w <= 0.001 || !visible) { hide(L); continue; }
+      const px = ((m[0]*L.x + m[4]*L.y + m[8]*L.z  + m[12]) / w + 1) * hw / dpr;
+      const py = ((-(m[1]*L.x + m[5]*L.y + m[9]*L.z + m[13]) / w) + 1) * hh / dpr;
+      if (px < -24 || px > vw + 24 || py < -24 || py > vh + 24) { hide(L); continue; }
+      cand.push({ L, px, py, depth: w });
+    }
+    cand.sort((a, b) => a.depth - b.depth);
+
+    const SLOTS = [
+      [ 12, -0.5], [-12, -0.5],
+      [ 12, -1.6], [-12, -1.6],
+      [ 12,  0.6], [-12,  0.6],
+      [-0.5, -2.1], [-0.5, 1.1],
+    ];
+
+    const placed = [];
+    for (const c of cand) {
+      const { L } = c;
+      let done = false;
+      for (const [ox, oy] of SLOTS) {
+        const x = ox < 0 && ox !== -0.5 ? c.px - L.w + ox
+                : ox === -0.5 ? c.px - L.w / 2
+                : c.px + ox;
+        const y = c.py + oy * L.h;
+        if (x < 6 || x + L.w > vw - 6 || y < 56 || y + L.h > vh - 56) continue;
+        const clash = placed.some((p) =>
+          x < p.x + p.w + 5 && x + L.w + 5 > p.x &&
+          y < p.y + p.h + 4 && y + L.h + 4 > p.y);
+        if (clash) continue;
+        placed.push({ x, y, w: L.w, h: L.h });
+        L.el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
+        L.el.classList.toggle("faded", query.length > 0 && L.i != null && stateArr[L.i] < 2.5);
+        if (!L.shown) { L.el.style.display = "flex"; L.shown = true; }
+        done = true;
+        break;
+      }
+      if (!done) hide(L);
+    }
+  }
+
+  const labelsBtn = document.getElementById("labels-btn");
+  labelsBtn.addEventListener("click", () => {
+    labelsOn = !labelsOn;
+    labelLayer.classList.toggle("hidden", !labelsOn);
+    labelsBtn.setAttribute("aria-pressed", String(labelsOn));
+    labelsBtn.classList.toggle("toggle-active", labelsOn);
+    if (labelsOn && lastM) placeLabels(lastM);
+  });
+
+  /* ----------------------------------------------------------- filtreler */
+  let famCount = new Array(D.families.length).fill(0);
+  let langCount = new Array(D.languages.length).fill(0);
+  let modeTotal = N;
+
+  function applyState() {
+    let shown = 0;
+    const hasQ = query.length > 0;
+    famCount = new Array(D.families.length).fill(0);
+    langCount = new Array(D.languages.length).fill(0);
+    modeTotal = 0;
+    for (let i = 0; i < N; i++) {
+      const l = cur[i];
+      const inMode = l >= 0 && (!diffOnly || diff[i] === 1);
+      if (inMode) { famCount[langFam[l]]++; langCount[l]++; modeTotal++; }
+      const famOK = inMode && (picked.size === 0 || picked.has(langFam[l]));
+      let st;
+      if (!famOK) st = 0;
+      else if (hasQ && match[i] === 0) st = 1;
+      else { st = hasQ ? 3 : 2; shown++; }
+      stateArr[i] = st;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, stateBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, stateArr);
+    document.getElementById("f-shown").textContent = nf(shown);
+    document.getElementById("f-lang").textContent =
+      langCount.filter((n) => n > 0).length;
+    updateCounts();
+  }
+
+  /* ---------------------------------------------------------------- arama */
+  const fold = (s) => s.toLocaleLowerCase("tr")
+    .replace(/[âáà]/g, "a").replace(/[îíì]/g, "i").replace(/[ûúù]/g, "u")
+    .replace(/[ôó]/g, "o");
+  const TAG = /^(?:(?:ad|rd|osm|eosm|eüsm|e05m|argo|d|ds|neolojizm|diyalekt)\.?\s+)+/;
+  function headForms(w) {
+    const raw = new Set(), bare = new Set();
+    for (let part of w.split("/")) {
+      part = part.replace(TAG, "").trim();
+      if (!part) continue;
+      const cands = [part.replace(/[()]/g, "")];
+      if (part.includes("(")) cands.push(part.replace(/\([^)]*\)/g, ""));
+      for (let c of cands) {
+        c = c.replace(/(?<=[\p{L}+])\d+(?=[\s+-]|$)/gu, "")
+             .replace(/\s+\d+$/, "").replace(/\s+/g, " ").trim();
+        if (!c) continue;
+        raw.add(c);
+        const b = c.replace(/^[+-]+|[+-]+$/g, "").trim();
+        if (b) bare.add(b);
+      }
+    }
+    return [raw, bare];
+  }
+  let W = null, G = null, F = null;
+  function prepSearch() {
+    if (W) return;
+    W = D.w.map(fold);
+    G = D.g.map((g) => (g ? fold(g) : ""));
+    F = W.map(headForms);
+  }
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const hintEl = document.getElementById("q-hint");
+  const qInput = document.getElementById("q");
+  const qClear = document.getElementById("q-clear");
+  const qWord = document.getElementById("q-word");
+  const qExact = document.getElementById("q-exact");
+
+  function syncChips() {
+    qWord.closest(".chip").classList.toggle("on", qWord.checked);
+    qExact.closest(".chip").classList.toggle("on", qExact.checked);
+  }
+
+  function runQuery(raw) {
+    hideHover();
+    qClear.hidden = raw.length === 0;
+    query = fold(raw.trim());
+    if (!query) {
+      match.fill(1);
+      hintEl.textContent = "Bulunan sözcükler öne çıkar, diğerleri geri planda kalır.";
+      applyState(); return;
+    }
+    prepSearch();
+    const wordOnly = qWord.checked, exact = qExact.checked;
+    const marked = /^[+-]|[+-]$/.test(query);
+    const whole = exact && !wordOnly
+      ? new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(query)}(?![\\p{L}\\p{N}])`, "u")
+      : null;
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      let hit;
+      if (exact) {
+        hit = F[i][marked ? 0 : 1].has(query) || (whole !== null && whole.test(G[i]));
+      } else {
+        hit = W[i].includes(query) || (!wordOnly && G[i].includes(query));
+      }
+      match[i] = hit ? 1 : 0;
+      if (hit) n++;
+    }
+    hintEl.textContent = n
+      ? `${nf(n)} sözcük bulundu.`
+      : exact
+        ? "Sonuç bulunamadı. “Tam sözcük” seçeneğini kapatıp tekrar deneyebilirsiniz."
+        : wordOnly
+          ? "Sonuç bulunamadı. Başka bir sözcük deneyin."
+          : "Sonuç bulunamadı. Başka bir sözcük veya anlam deneyin.";
+    applyState();
+  }
+  const rerunQuery = () => {
+    syncChips();
+    qInput.placeholder = qWord.checked ? "Sözcük ara…" : "Sözcük veya anlam ara…";
+    runQuery(qInput.value);
+  };
+  qWord.addEventListener("change", rerunQuery);
+  qExact.addEventListener("change", rerunQuery);
+  qInput.addEventListener("input", (e) => runQuery(e.target.value));
+  qClear.addEventListener("click", () => {
+    qInput.value = "";
+    runQuery("");
+    qInput.focus();
+  });
+
+  /* -------------------------------------------------------------- legend */
+  const legend = document.getElementById("legend");
+  D.families.forEach((f, fi) => {
+    const li = document.createElement("li");
+    li.innerHTML =
+      `<span class="dot" style="background:${famCol(f)}"></span>` +
+      `<span class="nm">${esc(f.name)}</span>` +
+      `<span class="ct">${nf(f.count)}</span>`;
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    li.setAttribute("aria-pressed", "false");
+    const toggle = () => {
+      hideHover();
+      if (picked.has(fi)) picked.delete(fi); else picked.add(fi);
+      syncLegend(); applyState();
+      if (lastM) placeLabels(lastM);
+    };
+    li.addEventListener("click", toggle);
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    });
+    legend.appendChild(li);
+  });
+
+  const resetBtn = document.getElementById("reset");
+
+  function syncLegend() {
+    const rows = [...legend.querySelectorAll("li[role=button]")];
+    rows.forEach((el, i) => {
+      el.classList.toggle("solo", picked.has(i));
+      el.classList.toggle("dim", picked.size > 0 && !picked.has(i));
+      el.setAttribute("aria-pressed", String(picked.has(i)));
+      el.querySelector(".dot").style.background = famCol(D.families[i]);
+    });
+    legend.querySelectorAll(".sublist").forEach((n) => n.remove());
+
+    for (const fi of [...picked].sort((a, b) => a - b)) {
+      const ul = document.createElement("ul");
+      ul.className = "sublist";
+      D.languages
+        .map((l, li) => ({ l, n: langCount[li] }))
+        .filter((x) => x.l.family === fi && x.n > 0)
+        .sort((a, b) => b.n - a.n)
+        .forEach(({ l, n }) => {
+          const li = document.createElement("li");
+          li.innerHTML =
+            `<span class="dot" style="background:${langCol(l)}"></span>` +
+            `<span class="nm">${esc(l.abbr)} · ${esc(l.name)}</span>` +
+            `<span class="ct">${nf(n)}</span>`;
+          ul.appendChild(li);
+        });
+      rows[fi].after(ul);
+    }
+    resetBtn.hidden = picked.size === 0;
+  }
+
+  let lastCountKey = "";
+  function updateCounts(force) {
+    const key = srcFilter + "|" + diffOnly + "|" + (isDark() ? "d" : "l");
+    if (!force && key === lastCountKey) return;
+    lastCountKey = key;
+    const rows = [...legend.querySelectorAll("li[role=button]")];
+    const maxFam = Math.max(1, ...famCount);
+    rows.forEach((el, fi) => {
+      el.querySelector(".ct").textContent = nf(famCount[fi]);
+      el.style.setProperty("--pct", ((famCount[fi] / maxFam) * 100).toFixed(1) + "%");
+      el.hidden = famCount[fi] === 0 && !picked.has(fi);
+    });
+    syncLegend();
+    buildTable();
+  }
+
+  resetBtn.addEventListener("click", () => {
+    picked.clear(); syncLegend(); applyState();
+    if (lastM) placeLabels(lastM);
+  });
+
+  /* --------------------------------------------------------- kaynak seçici */
+  const srcSeg = document.getElementById("srcseg");
+  if (SOURCES.length > 1) {
+    const short = (s) => s.short || s.name.split(" (")[0];
+    const opts = [{ k: -1, label: SOURCES.length === 2 ? "Her ikisi" : "Tümü", count: N }]
+      .concat(SOURCES.map((s, k) => ({ k, label: short(s), count: s.count })));
+    srcSeg.classList.toggle("many", opts.length > 3);
+    srcSeg.innerHTML = opts.map((o) =>
+      `<button type="button" data-src="${o.k}" aria-pressed="${o.k < 0}">` +
+      `<span class="s-lbl">${esc(o.label)}</span>` +
+      `<span class="s-cnt">${nf(o.count)}</span></button>`
+    ).join("");
+    srcSeg.querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => {
+        hideHover();
+        srcFilter = Number(b.dataset.src);
+        srcSeg.querySelectorAll("button").forEach((o) =>
+          o.setAttribute("aria-pressed", String(o === b)));
+        recolor();
+        applyState();
+        if (lastM) placeLabels(lastM);
+      });
+    });
+    if (MULTI) {
+      document.getElementById("src-hint").hidden = false;
+      const dw = document.getElementById("diffwrap");
+      dw.hidden = false;
+      document.getElementById("diffn").textContent = `(${nf(nDiff)})`;
+      document.getElementById("diff").addEventListener("change", (e) => {
+        diffOnly = e.target.checked;
+        applyState();
+        if (lastM) placeLabels(lastM);
+      });
+    }
+  } else {
+    document.getElementById("src-section").style.display = "none";
+  }
+
+  /* ---------------------------------------------------------------- hover */
+  const tip = document.getElementById("tip");
+  const reticle = document.getElementById("reticle");
+  let hoverRAF = 0, mouse = null;
+
+  function hideHover() {
+    tip.style.opacity = 0;
+    reticle.style.opacity = 0;
+  }
+
+  function updateHover() {
+    hoverRAF = 0;
+    if (!mouse || !lastM) return;
+    if (projDirty) project(lastM);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const mx = mouse.x * dpr, my = mouse.y * dpr, R = 14 * dpr;
+    let best = -1, bestScore = Infinity;
+    for (let i = 0; i < N; i++) {
+      if (stateArr[i] < 1.5 || sw[i] < 0) continue;
+      const dx = sx[i] - mx, dy = sy[i] - my;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > R * R) continue;
+      const score = d2 + sw[i] * 0.35;
+      if (score < bestScore) { bestScore = score; best = i; }
+    }
+    if (best < 0) { hideHover(); return; }
+    const lang = D.languages[cur[best]];
+    const lc = langCol(lang);
+    reticle.style.transform = `translate3d(${(sx[best] / dpr).toFixed(1)}px,${(sy[best] / dpr).toFixed(1)}px,0)`;
+    reticle.style.borderColor = lc;
+    reticle.style.opacity = 1;
+
+    const rows = [];
+    for (let k = 0; k < O.length; k++) {
+      const l = O[k][best];
+      if (l < 0) continue;
+      const L = D.languages[l];
+      const s = SOURCES[k];
+      rows.push(
+        `<span class="sn${k === srcFilter ? " cur" : ""}">${esc(s.short || s.name)}</span>` +
+        `<span class="og${k === srcFilter ? " cur" : ""}">` +
+        `<span class="dot" style="background:${langCol(L)}"></span>` +
+        `${esc(L.abbr)} · ${esc(L.name)}</span>`);
+    }
+    const showAll = MULTI && rows.length > 1;
+    tip.innerHTML =
+      `<div class="hw">${esc(D.w[best])}</div>` +
+      `<div class="lg"><span class="dot" style="background:${lc}"></span>` +
+      `${esc(lang.abbr)} · ${esc(lang.name)}</div>` +
+      (D.g[best] ? `<div class="gl">${esc(D.g[best])}</div>` : "") +
+      (showAll ? `<div class="others">${rows.join("")}</div>` : "") +
+      `<div class="fam">${esc(D.families[lang.family].name)}` +
+      (SOURCES.length && !showAll
+        ? ` · ${esc((SOURCES[srcFilter < 0 ? SRC[best] : srcFilter].short) ||
+                     SOURCES[SRC[best]].name.split(" (")[0])}`
+        : "") + `</div>`;
+    tip.style.opacity = 1;
+    const r = cv.getBoundingClientRect();
+    let left = mouse.x + 18, top = mouse.y + 16;
+    const tw = tip.offsetWidth || 280;
+    const th = tip.offsetHeight || 150;
+    if (left + tw + 10 > r.width) left = mouse.x - tw - 16;
+    if (top + th + 10 > r.height) top = mouse.y - th - 10;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, top) + "px";
+  }
+
+  /* ------------------------------------------------------- işaretçi girdisi */
+  const pointers = new Map();
+  let drag = null, pinchDist = 0;
+
+  function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  cv.addEventListener("pointerdown", (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cv.setPointerCapture(e.pointerId);
+    if (spinning) { spinning = false; syncSpin(); }
+    hideHover();
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDist = dist2(a, b);
+      drag = null;
+    } else if (pointers.size === 1) {
+      drag = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 1 };
+      cv.classList.add("dragging");
+    }
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const r = cv.getBoundingClientRect();
+    mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (pointers.has(e.pointerId)) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const nd = dist2(a, b);
+      if (pinchDist > 0 && nd > 0) {
+        cam.dist = Math.max(45, Math.min(1400, cam.dist * (pinchDist / nd)));
+        projDirty = true;
+      }
+      pinchDist = nd;
+      return;
+    }
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY;
+      if (drag.pan) { cam.tx += dx * 0.22; cam.ty -= dy * 0.22; }
+      else {
+        cam.az -= dx * 0.006;
+        cam.el = Math.max(-1.45, Math.min(1.45, cam.el + dy * 0.006));
+      }
+      projDirty = true;
+    } else if (!hoverRAF && e.pointerType !== "touch") {
+      hoverRAF = requestAnimationFrame(updateHover);
+    }
+  });
+  const endDrag = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchDist = 0;
+    if (pointers.size === 0) {
+      drag = null;
+      cv.classList.remove("dragging");
+    }
+    if (e && e.pointerId != null && cv.hasPointerCapture(e.pointerId))
+      cv.releasePointerCapture(e.pointerId);
+  };
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", endDrag);
+  cv.addEventListener("pointerleave", () => { mouse = null; hideHover(); });
+  cv.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    cam.dist = Math.max(45, Math.min(1400, cam.dist * (1 + Math.sign(e.deltaY) * 0.11)));
+    projDirty = true; hideHover();
+  }, { passive: false });
+
+  /* --------------------------------------------------- tema & kontroller */
+  const ICON_SUN =
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="4"/>' +
+    '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41' +
+    'M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const ICON_MOON =
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const ICON_PAUSE =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+    '<rect x="6" y="4" width="4" height="16" rx="1"/>' +
+    '<rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+  const ICON_PLAY =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<polygon points="6 4 20 12 6 20 6 4"/></svg>';
+
+  let booted = false;
+  const themeBtn = document.getElementById("theme-btn");
+  function applyTheme(next, persist) {
+    document.documentElement.dataset.theme = next;
+    if (persist) {
+      try { localStorage.setItem("etimo-theme", next); } catch (e) {}
+    }
+    const dark = next === "dark";
+    themeBtn.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    themeBtn.title = dark ? "Aydınlık temaya geç" : "Karanlık temaya geç";
+    themeBtn.setAttribute("aria-label", themeBtn.title);
+    syncGLTheme();
+    for (const L of LABELS) {
+      L.dot.style.background = famCol(D.families[L.family]);
+    }
+    if (booted) updateCounts(true);
+  }
+  themeBtn.addEventListener("click", () => applyTheme(isDark() ? "light" : "dark", true));
+
+  const mediaDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  if (mediaDark && mediaDark.addEventListener) {
+    mediaDark.addEventListener("change", (e) => {
+      try { if (localStorage.getItem("etimo-theme")) return; } catch (err) {}
+      applyTheme(e.matches ? "dark" : "light", false);
+    });
+  }
+
+  const shell = document.getElementById("shell");
+  document.getElementById("rail-toggle").addEventListener("click", () => {
+    shell.classList.add("collapsed");
+    setTimeout(() => { resize(); if (lastM) placeLabels(lastM); }, 240);
+  });
+  document.getElementById("rail-open").addEventListener("click", () => {
+    shell.classList.remove("collapsed");
+    setTimeout(() => { resize(); if (lastM) placeLabels(lastM); }, 240);
+  });
+
+  const spinBtn = document.getElementById("spin");
+  const syncSpin = () => {
+    spinBtn.innerHTML = (spinning ? ICON_PAUSE : ICON_PLAY) +
+      `<span>${spinning ? "Durdur" : "Döndür"}</span>`;
+    spinBtn.setAttribute("aria-pressed", String(spinning));
+    spinBtn.classList.toggle("toggle-active", spinning);
+  };
+  spinBtn.addEventListener("click", () => { spinning = !spinning; syncSpin(); });
+  document.getElementById("zoom-in").addEventListener("click", () => {
+    cam.dist = Math.max(45, cam.dist * 0.82); projDirty = true; hideHover();
+  });
+  document.getElementById("zoom-out").addEventListener("click", () => {
+    cam.dist = Math.min(1400, cam.dist * 1.22); projDirty = true; hideHover();
+  });
+  document.getElementById("home").addEventListener("click", () => {
+    Object.assign(cam, HOME); projDirty = true; hideHover();
+  });
+
+  /* -------------------------------------------------------------- sayfalar */
+  function openSheet(id) {
+    const s = document.getElementById(id);
+    s.classList.add("open");
+    const btn = s.querySelector("[data-close]");
+    if (btn) btn.focus();
+  }
+  const closeSheets = () =>
+    document.querySelectorAll(".sheet.open").forEach((s) => s.classList.remove("open"));
+  ["open-method", "open-method-top"].forEach((id) =>
+    document.getElementById(id)
+      .addEventListener("click", () => openSheet("method-sheet")));
+  document.getElementById("open-table")
+    .addEventListener("click", () => openSheet("table-sheet"));
+  document.querySelectorAll(".sheet").forEach((s) => {
+    s.addEventListener("click", (e) => { if (e.target === s) closeSheets(); });
+  });
+  document.querySelectorAll("[data-close]").forEach((b) =>
+    b.addEventListener("click", closeSheets));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSheets();
+  });
+
+  /* ---------------------------------------------------------------- tablo */
+  const tb = document.getElementById("tbody");
+  function buildTable() {
+    tb.innerHTML = "";
+    const rows = D.languages
+      .map((l, li) => ({ l, n: langCount[li] }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n);
+    const maxN = rows.length ? rows[0].n : 1;
+    rows.forEach(({ l, n }) => {
+      const c = langCol(l);
+      const pct = (n / Math.max(1, modeTotal)) * 100;
+      const bw = Math.max(2, (n / maxN) * 100).toFixed(1);
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td><span class="dot" style="display:inline-block;vertical-align:middle;margin-right:8px;` +
+        `background:${c}"></span>${esc(l.abbr)} · ${esc(l.name)}</td>` +
+        `<td>${esc(D.families[l.family].name)}</td>` +
+        `<td class="num">${nf(n)}</td>` +
+        `<td class="num"><span class="pct-wrap">` +
+        `<span class="pct-bar"><i style="width:${bw}%;background:${c}"></i></span>` +
+        `<span>${pct.toFixed(2)}</span></span></td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  if (D.pairs && D.pairs.length) {
+    const nm = Object.fromEntries(SOURCES.map((s) => [s.key, s.short || s.name]));
+    document.getElementById("pairs-body").innerHTML = D.pairs.map((p) =>
+      `<tr><td>${esc(nm[p.a] || p.a)} – ${esc(nm[p.b] || p.b)}</td>` +
+      `<td class="num">${nf(p.ortak)}</td>` +
+      `<td class="num">${p.ayni_dil_yuzde.toFixed(1)}</td>` +
+      `<td class="num">${p.ayni_aile_yuzde.toFixed(1)}</td></tr>`).join("");
+    document.getElementById("pairs-wrap").hidden = false;
+  }
+
+  const have = new Set(SOURCES.map((s) => s.key));
+  document.querySelectorAll("[data-needs]").forEach((el) => {
+    el.hidden = !el.dataset.needs.split(",").every((k) => have.has(k));
+  });
+  document.querySelectorAll("[data-multi]").forEach((el) => { el.hidden = !MULTI; });
+  document.querySelectorAll("[data-single]").forEach((el) => { el.hidden = MULTI; });
+
+  applyTheme(isDark() ? "dark" : "light", false);
+  booted = true;
+  applyState();
+  syncSpin();
+  measureLabels();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
