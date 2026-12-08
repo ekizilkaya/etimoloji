@@ -403,6 +403,7 @@
       <button id="spin">Döndürmeyi durdur</button>
       <button id="home">Görünümü sıfırla</button>
       <button id="open-table">Dil tablosu</button>
+      <button id="open-method-top">Yöntem</button>
       <a id="download" href="etimoloji_paketi.zip" download>Veriyi indir</a>
     </div>
     <p class="compass">Sürükleyin döner · tekerlek yakınlaştırır ·
@@ -1357,8 +1358,9 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   }
   const closeSheets = () =>
     document.querySelectorAll(".sheet.open").forEach((s) => s.classList.remove("open"));
-  document.getElementById("open-method")
-    .addEventListener("click", () => openSheet("method-sheet"));
+  ["open-method", "open-method-top"].forEach((id) =>
+    document.getElementById(id)
+      .addEventListener("click", () => openSheet("method-sheet")));
   document.getElementById("open-table")
     .addEventListener("click", () => openSheet("table-sheet"));
   document.querySelectorAll(".sheet").forEach((s) => {
