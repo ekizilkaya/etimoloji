@@ -120,12 +120,16 @@ def _origins(p: dict) -> dict[str, str]:
 
 
 def build_payload(points: list[dict], coords: np.ndarray,
-                  pairs: list[dict] | None = None) -> dict:
+                  pairs: list[dict] | None = None,
+                  donem: dict | None = None) -> dict:
     """Şablona gömülecek JSON verisini hazırlar.
 
     Noktalarda `origins` ({kaynak: köken}) varsa her kaynak için ayrı köken
     dizisi üretilir: kaynak seçildiğinde harita o sözlüğün kökenleriyle
     yeniden boyanır.
+
+    `donem`: Nişanyan'ın dönem etiketleri (donem.payload: Yeni Osmanlıca,
+    Yeni Türkçe); verilirse sol çubukta Dönem süzgeci çıkar.
     """
     counts = Counter(p["origin"] for p in points)
     # Tüm kaynakların kökenleri: yalnız bir sözlüğün verdiği diller de
@@ -217,6 +221,8 @@ def build_payload(points: list[dict], coords: np.ndarray,
     }
     if pairs:
         payload["pairs"] = pairs
+    if donem and donem.get("marks"):
+        payload["donem"] = donem
     # Etiketin çapa noktası (kaynak/aile süzgeci etiketi de gizlesin)
     lookup = {}
     for i, p in enumerate(points):

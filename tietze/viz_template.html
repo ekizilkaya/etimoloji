@@ -425,6 +425,9 @@
     transition: border-color .14s ease, background .14s ease;
   }
   .switch-row:hover { border-color: var(--border); }
+  .era-rows .switch-row { margin-top: 6px; }
+  .era-rows .switch-row:first-child { margin-top: 0; }
+  .segmented.era-kind { margin-top: 8px; }
   .switch-row .sw-text {
     font-size: 12px;
     line-height: 1.35;
@@ -861,6 +864,16 @@
   #tip .others .cur { color: var(--ink); font-weight: 600; }
   #tip .others .og { display: flex; align-items: center; gap: 6px; }
   #tip .others .dot { width: 7px; height: 7px; }
+  #tip .era {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--ink-2);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-soft);
+  }
+  #tip .era b { font-weight: 600; color: var(--ink); }
+  #tip .era .src { color: var(--muted); }
   #tip .fam {
     font-size: 11px;
     font-weight: 500;
@@ -1187,6 +1200,19 @@
           <span class="switch-track" aria-hidden="true"></span>
         </span>
       </label>
+    </div>
+
+    <div class="section" id="era-section" hidden>
+      <h2>Dönem</h2>
+      <div class="era-rows" id="era-rows"></div>
+      <div class="segmented era-kind" id="eraseg" role="group"
+           aria-label="Sözcük mü, anlam mı" hidden></div>
+      <p class="hint">Nişanyan'ın tanıklara koyduğu dönem etiketleri.
+        <em>Yeni Osmanlıca</em>: 19. ve 20. yüzyılda Arapça ve Farsça
+        köklerden üretilen Osmanlı terimleri. <em>Yeni Türkçe</em>: Dil
+        Devrimi döneminde (1934-1983) üretilen Türkçe sözcükler. <em>Yeni
+        anlam</em>, eski bir sözcüğe o dönemde yüklenen anlamı gösterir
+        (<em>asır</em> “yüzyıl”, <em>ekin</em> “kültür”).</p>
     </div>
 
     <div class="section">
@@ -1517,6 +1543,45 @@
         </p>
         </div>
 
+        <div data-era hidden>
+        <h4>Dönem etiketleri</h4>
+        <p>
+          Nişanyan Sözlük, sözcüklerin tarihî tanıklarını dönem etiketleriyle
+          verir. Bunlardan ikisi sözcüğün ne zaman üretildiğini gösterir:
+          <em>Yeni Osmanlıca</em>, 19. ve 20. yüzyılda Arapça ve Farsça
+          köklerden üretilen Osmanlı idari, teknik ve edebi terimlerini;
+          <em>Yeni Türkçe</em> ise Dil Devrimi döneminde (1934-1983) üretilen
+          ya da yeni anlam yüklenen Türkçe sözcükleri kapsar. Sol çubuktaki
+          <em>Dönem</em> bölümü bu etiketleri taşıyan sözcükleri süzer; iki
+          dönem birlikte açılırsa ikisinin sözcükleri birlikte görünür. Diğer
+          sözlüklerde böyle bir işaret bulunmadığı için süzgeç yalnızca
+          Nişanyan'ın kayıtlarına dayanır.
+        </p>
+        <p>
+          Etiket sözcüğün kendisine değil tek tek tanıklara konduğu için iki
+          durum birbirinden ayrılır. Sözcüğün bilinen en eski tanığı o döneme
+          aitse sözcük bu dönemde üretilmiştir (<em>belediye</em>,
+          <em>beynelmilel</em>; <em>kurul</em>, <em>anıt</em>); bu sözcükler
+          <em>Yeni sözcük</em> altında yer alır. Daha eski tanıkları varsa
+          sözcüğe o dönemde yeni bir anlam yüklenmiştir: <em>asır</em> önce
+          “çağ”, 1876'dan itibaren “yüzyıl”; <em>ekin</em> önce tarım ürünü,
+          1953'ten itibaren “kültür” anlamında kullanılır. Bu sözcükler
+          <em>Yeni anlam</em> altında toplanır.
+        </p>
+        <p>
+          Nişanyan'ın bir madde içinde verdiği türevler de (<em>ekser</em>
+          maddesindeki <em>ekseriyet</em>, <em>yönet-</em> maddesindeki
+          <em>yönetmelik</em> gibi) haritadaki kendi noktalarına bağlanır. Bir
+          sözlükte aynı yazılışlı birden fazla madde varsa etiket, kökeni ve
+          anlamı Nişanyan'ın kaydıyla örtüşen maddeye verilir; örneğin
+          Tietze'deki iki <em>fırka</em> maddesinden yalnızca “tümen”
+          anlamındaki işaretlenir. Kuralların ayırt edemediği eşsesliler elle
+          ayıklandı; örneğin Tietze'nin İtalyanca kökenli gemicilik terimi
+          <em>giz</em>, Yeni Türkçe <em>giz</em> “sır” ile yalnızca yazılışta
+          örtüşür.
+        </p>
+        </div>
+
         <h4>Arama</h4>
         <p>
           Arama kutusu varsayılan olarak hem madde başlarını hem de tanımları
@@ -1663,6 +1728,29 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
       if (f0 < 0) f0 = f;
       else if (f !== f0) { diff[i] = 1; nDiff++; break; }
     }
+  }
+
+  // Nişanyan'ın dönem etiketleri (Yeni Osmanlıca, Yeni Türkçe). Her dönem
+  // için nokta başına düzey: 2 yeni sözcük, 1 yeni anlam, 0 etiket yok.
+  // Açık dönemlerden herhangi birinde etiketi olan nokta görünür; tür
+  // maskesi: 3 hepsi · 2 yalnız sözcük · 1 yalnız anlam.
+  const PER = (D.donem && D.donem.periods) || [];
+  const EM = PER.map(() => new Uint8Array(N));
+  const emInfo = new Map();
+  const emTotal = PER.map(() => 0);
+  for (const [i, p, k, date, sense, via] of (D.donem && D.donem.marks) || []) {
+    EM[p][i] = k;
+    emTotal[p]++;
+    if (!emInfo.has(i)) emInfo.set(i, []);
+    emInfo.get(i).push({ p, k, date, sense, via });
+  }
+  const perOn = PER.map(() => false);
+  let emKind = 3;
+  let emActive = false;
+  function inEra(i, kind) {
+    for (let p = 0; p < PER.length; p++)
+      if (perOn[p] && (EM[p][i] & kind) !== 0) return true;
+    return false;
   }
 
   /* ------------------------------------------------------------------ GL */
@@ -1961,7 +2049,8 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     modeTotal = 0;
     for (let i = 0; i < N; i++) {
       const l = cur[i];
-      const inMode = l >= 0 && (!diffOnly || diff[i] === 1);
+      const inMode = l >= 0 && (!diffOnly || diff[i] === 1) &&
+        (!emActive || inEra(i, emKind));
       if (inMode) { famCount[langFam[l]]++; langCount[l]++; modeTotal++; }
       const famOK = inMode && (picked.size === 0 || picked.has(langFam[l]));
       let st;
@@ -2128,7 +2217,8 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
 
   let lastCountKey = "";
   function updateCounts(force) {
-    const key = srcFilter + "|" + diffOnly + "|" + (isDark() ? "d" : "l");
+    const key = srcFilter + "|" + diffOnly + "|" + perOn.join() + "|" + emKind +
+      "|" + (isDark() ? "d" : "l");
     if (!force && key === lastCountKey) return;
     lastCountKey = key;
     const rows = [...legend.querySelectorAll("li[role=button]")];
@@ -2185,6 +2275,58 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     document.getElementById("src-section").style.display = "none";
   }
 
+  /* ---------------------------------------------------------------- dönem */
+  if (emInfo.size) {
+    document.getElementById("era-section").hidden = false;
+    const rowsEl = document.getElementById("era-rows");
+    rowsEl.innerHTML = PER.map((P, p) =>
+      `<label class="switch-row" title="Nişanyan'ın ${esc(P.name)} olarak işaretlediği sözcükleri gösterir">` +
+      `<span class="sw-text"><span>${esc(P.name)}</span>` +
+      `<span class="n">(${nf(emTotal[p])})</span></span>` +
+      `<span class="switch-wrap"><input type="checkbox" data-p="${p}">` +
+      `<span class="switch-track" aria-hidden="true"></span></span></label>`
+    ).join("");
+    const boxes = [...rowsEl.querySelectorAll("input")];
+    const eraSeg = document.getElementById("eraseg");
+    const KINDS = [
+      { m: 3, label: "Hepsi" },
+      { m: 2, label: "Yeni sözcük" },
+      { m: 1, label: "Yeni anlam" },
+    ];
+    eraSeg.innerHTML = KINDS.map((o) =>
+      `<button type="button" data-m="${o.m}" aria-pressed="${o.m === emKind}">` +
+      `<span class="s-lbl">${esc(o.label)}</span>` +
+      `<span class="s-cnt"></span></button>`
+    ).join("");
+    const syncEra = () => {
+      boxes.forEach((b) => { perOn[Number(b.dataset.p)] = b.checked; });
+      emActive = perOn.some(Boolean);
+      eraSeg.hidden = !emActive;
+      // Tür düğmelerindeki sayılar açık dönemlere göre
+      const n = [0, 0, 0, 0];
+      if (emActive) {
+        for (const i of emInfo.keys())
+          for (const o of KINDS) if (inEra(i, o.m)) n[o.m]++;
+      }
+      eraSeg.querySelectorAll("button").forEach((b) => {
+        const m = Number(b.dataset.m);
+        b.setAttribute("aria-pressed", String(m === emKind));
+        b.querySelector(".s-cnt").textContent = nf(n[m]);
+      });
+    };
+    const changeEra = () => {
+      hideHover();
+      syncEra();
+      applyState();
+      if (lastM) placeLabels(lastM);
+    };
+    boxes.forEach((b) => b.addEventListener("change", changeEra));
+    eraSeg.querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => { emKind = Number(b.dataset.m); changeEra(); });
+    });
+    syncEra();   // tarayıcı sayfa yenilenince kutuların işaretini geri yükleyebilir
+  }
+
   /* ---------------------------------------------------------------- hover */
   const tip = document.getElementById("tip");
   const reticle = document.getElementById("reticle");
@@ -2230,11 +2372,23 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
         `${esc(L.abbr)} · ${esc(L.name)}</span>`);
     }
     const showAll = MULTI && rows.length > 1;
+    const eras = emInfo.get(best) || [];
+    const era = eras.length
+      ? `<div class="era">` + eras.map((e) =>
+          `<b>${esc(PER[e.p].name)}</b> ` +
+          (e.k === 2
+            ? `sözcük · ilk tanık ${esc(e.date)}`
+            : `anlam${e.sense ? `: “${esc(e.sense)}”` : ""} · ${esc(e.date)}`) +
+          ` <span class="src">· Nişanyan` +
+          (e.via ? `, ${esc(e.via.replace(/(?<=\p{L})\d+$/u, ""))} maddesi` : "") +
+          `</span>`).join("<br>") + `</div>`
+      : "";
     tip.innerHTML =
       `<div class="hw">${esc(D.w[best])}</div>` +
       `<div class="lg"><span class="dot" style="background:${lc}"></span>` +
       `${esc(lang.abbr)} · ${esc(lang.name)}</div>` +
       (D.g[best] ? `<div class="gl">${esc(D.g[best])}</div>` : "") +
+      era +
       (showAll ? `<div class="others">${rows.join("")}</div>` : "") +
       `<div class="fam">${esc(D.families[lang.family].name)}` +
       (SOURCES.length && !showAll
@@ -2460,6 +2614,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     el.hidden = !el.dataset.needs.split(",").every((k) => have.has(k));
   });
   document.querySelectorAll("[data-multi]").forEach((el) => { el.hidden = !MULTI; });
+  document.querySelectorAll("[data-era]").forEach((el) => { el.hidden = !emInfo.size; });
   document.querySelectorAll("[data-single]").forEach((el) => { el.hidden = MULTI; });
 
   applyTheme(isDark() ? "dark" : "light", false);

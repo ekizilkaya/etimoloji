@@ -100,6 +100,7 @@ karsilastirma/
   KARSILASTIRMA.md            Karşılaştırma raporu (okunur tablo)
   kelimeler.csv               Her sözcük için beş sözlüğün kökeni yan yana
   karsilastirma.json          Raporun makine okunur hali
+  donem_etiketleri.csv        Nişanyan'ın Yeni Osmanlıca / Yeni Türkçe etiketli sözcükleri
 veri/<sözlük>/                tietze, eren, gulensoy, eyuboglu
   etimoloji.csv               sözcük, köken (Excel'de açılır)
   etimoloji.json              aynı veri, JSON
@@ -131,6 +132,28 @@ haritada.
   gösteriyor (`evet` / `hayır`). Tartışmalı etimolojileri bulmak için
   `hayır` satırlarını süzün.
 
+### `donem_etiketleri.csv` sütunları
+
+Nişanyan her tarihî tanığa bir dönem etiketi koyar. İkisi sözcüğün ne
+zaman üretildiğini gösterir: *Yeni Osmanlıca* (19.-20. yüzyılda Arapça ve
+Farsça köklerden üretilen Osmanlı terimleri) ve *Yeni Türkçe* (Dil Devrimi
+döneminde, 1934-1983, üretilen ya da yeni anlam yüklenen Türkçe sözcükler).
+Dosyada bu etiketleri taşıyan bütün maddeler ve madde içindeki türevler
+var; öbür sözlüklerde böyle bir işaret yok.
+
+- `sozcuk`, `donem` (`Yeni Osmanlıca` / `Yeni Türkçe`)
+- `duzey`: `sözcük` (en eski tanık o dönemden: *belediye*, *kurul*) ya da
+  `anlam` (daha eski tanıkları olan sözcüğe o dönemde yüklenen anlam:
+  *asır* "yüzyıl", *ekin* "kültür")
+- `donem_tanigi`: o dönemin ilk tanığının tarihi; `ilk_tanik`: sözcüğün
+  bilinen ilk tanığı
+- `donem_anlami`: Nişanyan'ın o tanığa verdiği anlam (boş olabilir)
+- `nisanyan_kokeni`, `nisanyan_maddesi` (türevlerde türevin geçtiği madde:
+  *ekseriyet* → *ekser*)
+- `haritadaki_nokta`: etiketin haritada bağlandığı nokta(lar); boşsa
+  sözcük haritada yok ya da haritadaki aynı yazılışlı madde başka bir
+  sözcük (Tietze *giz* 'yelken ipi' İt. ↔ Yeni Türkçe *giz* 'sır').
+
 ### `etimoloji_detayli.json` alanları
 
 - `word`, `origin`, `doc` (kaynak dosya; Tietze'de cilt PDF'i), `page`
@@ -158,6 +181,9 @@ haritada.
 - *Kaynak* düğmeleri haritayı seçilen sözlüğün kökenleriyle yeniden boyar.
 - *Yalnız sözlüklerin ayrıştığı sözcükler*: en az iki sözlüğün farklı dil
   ailesi verdiği ~2.350 sözcük.
+- *Dönem*: Nişanyan'ın Yeni Osmanlıca (296) ya da Yeni Türkçe (532)
+  etiketlediği sözcükler; ikisi birlikte açılabilir. *Yeni sözcük* / *Yeni
+  anlam* düğmeleri yukarıdaki `duzey` ayrımıdır.
 - *Ara*: varsayılan olarak madde başında ve anlamda, sözcüğün içinde geçen
   her yeri bulur (*şose* → *redöşose*, *şose/şosa* ve anlamında "şose"
   geçen *balast*). *Yalnız madde başında* anlamı dışarıda bırakır; *Tam

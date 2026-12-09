@@ -100,7 +100,8 @@ def build(pkg: Path, okubeni: Path, yayin: bool) -> None:
     for tag in SOZLUKLER:
         for f in VERI + ["denetim.json"]:
             put(OUT / "sozlukler" / tag / f, f"veri/{tag}/{f}")
-    for f in ["KARSILASTIRMA.md", "karsilastirma.json", "kelimeler.csv"]:
+    for f in ["KARSILASTIRMA.md", "karsilastirma.json", "kelimeler.csv",
+              "donem_etiketleri.csv"]:
         put(OUT / "karsilastirma" / f, f"karsilastirma/{f}")
 
     text = okubeni.read_text(encoding="utf-8")

@@ -2,7 +2,7 @@
 
 **Canlı harita:** https://ekizilkaya.github.io/etimoloji/
 
-Beş etimoloji sözlüğünden derlenen **34.972 Türkçe sözcük**, anlam yakınlığına göre yerleştirilmiş üç boyutlu etkileşimli bir haritada bir araya geliyor. Renkler sözcüklerin geldiği dil ailelerini gösterir; sol panelden tek bir sözlük seçildiğinde harita o sözlüğün köken kayıtlarına göre yeniden boyanır.
+Beş etimoloji sözlüğünden derlenen **34.972 Türkçe sözcük**, anlam yakınlığına göre yerleştirilmiş üç boyutlu etkileşimli bir haritada bir araya geliyor. Renkler sözcüklerin geldiği dil ailelerini gösterir; sol panelden tek bir sözlük seçildiğinde harita o sözlüğün köken kayıtlarına göre yeniden boyanır. *Dönem* bölümü, Nişanyan'ın Yeni Osmanlıca ve Yeni Türkçe olarak etiketlediği sözcükleri ayrıca süzer.
 
 İndirilebilir veri paketi (telifli madde metinleri çıkarılmış yayın sürümü): [`etimoloji_paketi.zip`](etimoloji_paketi.zip). Paketin içindeki `OKUBENI.md` dosyası tüm dosya ve sütunları ayrıntılı biçimde açıklar.
 
@@ -27,7 +27,7 @@ nisanyan_tamamla.py        Nişanyan verisindeki aynı sayfalı eşsesli maddele
 visualize.py               Anlam vektörleri (embedding) → PCA → UMAP 3B harita üretimi
 paketle.py                 Yayın/arşiv veri paketinin derlenmesi ve kişisel veri taraması
 paket/OKUBENI.md           Veri paketinin kullanım ve alan açıklamaları
-tietze/                    Çıkarım, OCR, karşılaştırma, palet ve HTML görselleştirme modülleri
+tietze/                    Çıkarım, OCR, karşılaştırma, dönem etiketleri, palet ve HTML görselleştirme modülleri
 ```
 
 ## Kurulum
@@ -69,6 +69,7 @@ python visualize.py --coklu --only-html --html index.html \
 
 - **Köken tanımı:** Her kayıttaki köken, sözcüğün Türkçeye *doğrudan* geçtiği dildir (`Fr. < Lat.` zincirinde Fransızca). Eki veya bir öğesi yabancı olsa da Türkçede üretilmiş sözcükler (`çevirmen`, `bayraktar`, `karasevda`) Türkçe (`Tk.`) sayılır.
 - **Kural + yerel model hibriti:** Her sözlüğün yazım biçimine göre yazılmış kurallar maddelerin büyük çoğunluğunu doğrudan çözer (Tietze'de yaklaşık %75, Gülensoy'da %98, Eren'de %83, Eyuboğlu'nda %82). Yoruma açık maddeler yerel dil modeline sorulur ve dönen her kod tanımlı kısaltma tablosuyla denetlenir.
+- **Dönem etiketleri:** Nişanyan'ın tarihî tanıklara koyduğu *Yeni Osmanlıca* (19.-20. yüzyılda Arapça ve Farsça köklerden üretilen Osmanlı terimleri) ve *Yeni Türkçe* (Dil Devrimi dönemi, 1934-1983) etiketleri haritaya taşınır. En eski tanığı o dönemden olan sözcük *yeni sözcük* (*belediye*, *kurul*), daha eski tanıkları olan sözcük *yeni anlam* (*asır* "yüzyıl") sayılır. Kuralların ayırt edemediği eşsesliler (`giz` "yelken ipi" ↔ Yeni Türkçe `giz` "sır") `tietze/donem_istisnalar.json` dosyasında gerekçeleriyle elle çıkarılmıştır.
 - **Anlam uzayı:** Her sözcük, madde başı ve Türkçe tanımıyla birlikte 4.096 boyutlu vektöre çevrilir; PCA ile 50 boyuta, UMAP ile 3 boyuta indirgenir.
 - **Görselleştirme:** Harita harici kütüphane veya internet bağlantısı gerektirmeyen tek bir ham WebGL HTML dosyasıdır; aydınlık ve karanlık tema için ayrı kalibre edilmiş renk paletleri içerir.
 

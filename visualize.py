@@ -141,8 +141,28 @@ def main(argv: list[str] | None = None) -> int:
         coords = project.normalize(coords)
         np.save(coords_path, coords)
 
+    donem_data = None
+    nis_json = args.nisanyan or ROOT / "full_documents" / "nisanyan.json"
+    if args.coklu and nis_json.exists():
+        from tietze import donem
+
+        records = donem.load(nis_json)
+        marks, dropped, stale = donem.apply_exceptions(
+            donem.mark(points, records), points)
+        donem_data = donem.payload(marks)
+        csv_path = donem.write_csv(records, marks, points,
+                                   cmp_json.parent / "donem_etiketleri.csv")
+        log(f"\nDönem etiketleri (Nişanyan) -> {csv_path.name}")
+        for code, (n_word, n_sense) in donem.summary(marks).items():
+            log(f"  {donem.PERIODS[code]:<15s} {n_word + n_sense:>4,} nokta "
+                f"({n_word:,} sözcük, {n_sense:,} anlam)")
+        log(f"  Elle çıkarılan eşsesli: {len(dropped)}")
+        for x in stale:
+            log(f"  [uyarı] istisna hiçbir noktaya uymadı: "
+                f"{x['donem']} {x['nokta']} '{x.get('anlam', '')}'")
+
     log("\nHTML üretiliyor...")
-    payload = viz.build_payload(points, coords, pairs)
+    payload = viz.build_payload(points, coords, pairs, donem=donem_data)
     out_html = args.html or args.out_dir / "etimoloji_3d.html"
     out_html.parent.mkdir(parents=True, exist_ok=True)
     out = viz.render(payload, out_html, download=args.indirme,
