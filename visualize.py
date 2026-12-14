@@ -60,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="Vektörleri yeniden kullanılacak önceki çıktı klasörleri")
     p.add_argument("--coklu", action="store_true",
                    help="Beş sözlüklü harita (Tietze, Nişanyan, Eren, Gülensoy, Eyuboğlu)")
+    p.add_argument("--kubbealti", type=Path, nargs="?", const=ROOT / "output" / "sozlukler" / "kubbetalti" / "maddeler.json",
+                   default=None,
+                   help="Kubbealtı Lugatı maddeleri (maddeler.json); açılıp kapanabilir ek katman olarak gömülür")
+    p.add_argument("--no-kubbealti", action="store_true",
+                   help="Önbellekte Kubbealtı katmanı olsa bile HTML'e ekleme")
     p.add_argument("--base-dir", type=Path, default=ROOT / "output" / "viz2",
                    help="--coklu: noktaları ve vektörleri alınacak Tietze+Nişanyan haritası")
     p.add_argument("--skip-embed", action="store_true",
@@ -161,8 +166,35 @@ def main(argv: list[str] | None = None) -> int:
             log(f"  [uyarı] istisna hiçbir noktaya uymadı: "
                 f"{x['donem']} {x['nokta']} '{x.get('anlam', '')}'")
 
+    kub_data = None
+    kub_dir = args.out_dir / "kubbealti"
+    if args.coklu and not args.no_kubbealti:
+        from tietze import kubbealti as kubmod
+
+        if args.only_html:
+            kub_data = kubmod.prepare_layer(
+                args.kubbealti or (ROOT / "output" / "sozlukler" / "kubbetalti" / "maddeler.json"),
+                points, vectors, coords, kub_dir,
+                only_cached=True, log=log,
+            )
+        elif args.kubbealti is not None:
+            if not args.kubbealti.exists():
+                p.error(f"{args.kubbealti} yok. Önce 'python extract_kubbealti.py' çalıştırın.")
+            kub_data = kubmod.prepare_layer(
+                args.kubbealti, points, vectors, coords, kub_dir,
+                base_url=args.base_url, model=args.model,
+                batch_size=args.batch_size, log=log,
+            )
+        elif (kub_dir / "koordinat3d.npy").exists():
+            kub_data = kubmod.prepare_layer(
+                ROOT / "output" / "sozlukler" / "kubbetalti" / "maddeler.json",
+                points, vectors, coords, kub_dir,
+                only_cached=True, log=log,
+            )
+
     log("\nHTML üretiliyor...")
-    payload = viz.build_payload(points, coords, pairs, donem=donem_data)
+    payload = viz.build_payload(points, coords, pairs, donem=donem_data,
+                                kubbealti=kub_data)
     out_html = args.html or args.out_dir / "etimoloji_3d.html"
     out_html.parent.mkdir(parents=True, exist_ok=True)
     out = viz.render(payload, out_html, download=args.indirme,
@@ -170,7 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     size_mb = out.stat().st_size / 1024 / 1024
 
     log(f"\nHazır: {out}  ({size_mb:.1f} MB)")
-    log(f"  {len(points):,} nokta · {len(payload['languages'])} dil · "
+    kub_note = f" · +{len(kub_data['points']):,} Kubbealtı" if kub_data else ""
+    log(f"  {len(points):,} nokta{kub_note} · {len(payload['languages'])} dil · "
         f"{len(payload['families'])} aile · {len(payload['sources'])} kaynak")
     return 0
 

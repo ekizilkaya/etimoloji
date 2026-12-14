@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from collections import Counter
 from pathlib import Path
@@ -119,9 +120,18 @@ def _origins(p: dict) -> dict[str, str]:
     return p.get("origins") or {p.get("src", "T"): p["origin"]}
 
 
+def _pack_bits(flags: list[bool]) -> str:
+    buf = bytearray((len(flags) + 7) // 8)
+    for i, f in enumerate(flags):
+        if f:
+            buf[i >> 3] |= 1 << (i & 7)
+    return base64.b64encode(bytes(buf)).decode("ascii")
+
+
 def build_payload(points: list[dict], coords: np.ndarray,
                   pairs: list[dict] | None = None,
-                  donem: dict | None = None) -> dict:
+                  donem: dict | None = None,
+                  kubbealti: dict | None = None) -> dict:
     """Şablona gömülecek JSON verisini hazırlar.
 
     Noktalarda `origins` ({kaynak: köken}) varsa her kaynak için ayrı köken
@@ -223,6 +233,29 @@ def build_payload(points: list[dict], coords: np.ndarray,
         payload["pairs"] = pairs
     if donem and donem.get("marks"):
         payload["donem"] = donem
+    if kubbealti and kubbealti.get("points"):
+        from . import kubbealti as kubmod
+
+        k_pts = kubbealti["points"]
+        k_crd = kubbealti["coords"]
+        k_xs, k_ys, k_zs = (np.round(k_crd[:, i], 2).tolist() for i in range(3))
+        all_lang_names = {**langmod.LANGUAGES, **kubmod.EXTRA_LANG_NAMES, "??": "bilinmiyor"}
+        used_k_langs = {p.get("origin") for p in k_pts if p.get("origin")}
+        kub_obj = {
+            "name": "Kubbealtı Lugatı",
+            "color": "#16a34a",
+            "colorDark": "#4ade80",
+            "x": k_xs, "y": k_ys, "z": k_zs,
+            "w": [p["word"] for p in k_pts],
+            "g": [(p.get("gloss") or "")[:100] for p in k_pts],
+            "p": [p.get("pos") or "" for p in k_pts],
+            "o": [p.get("origin") or "" for p in k_pts],
+            "langNames": {c: all_lang_names.get(c, c) for c in sorted(used_k_langs)},
+            "stats": kubbealti.get("stats") or {},
+        }
+        if kubbealti.get("ref_in_kub") and len(kubbealti["ref_in_kub"]) == len(points):
+            kub_obj["inK"] = _pack_bits(kubbealti["ref_in_kub"])
+        payload["kubbealti"] = kub_obj
     # Etiketin çapa noktası (kaynak/aile süzgeci etiketi de gizlesin)
     lookup = {}
     for i, p in enumerate(points):

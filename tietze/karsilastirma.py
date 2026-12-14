@@ -169,7 +169,7 @@ def build_index(sources: dict[str, list[dict]]) -> dict[str, dict]:
             for key in keys:
                 ent = index.get(key)
                 if ent is None:
-                    ent = index[key] = {"word": r["word"].split("/")[0].strip(),
+                    ent = index[key] = {"word": r["word"].strip(),
                                         "o": {}, "g": {}}
                 ent["o"].setdefault(k, Counter())[r["origin"]] += 1
                 if r.get("gloss") and k not in ent["g"]:

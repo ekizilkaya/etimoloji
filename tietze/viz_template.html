@@ -428,6 +428,26 @@
   .era-rows .switch-row { margin-top: 6px; }
   .era-rows .switch-row:first-child { margin-top: 0; }
   .segmented.era-kind { margin-top: 8px; }
+  .kub-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 1.5px;
+    transform: rotate(45deg);
+    flex: none;
+    margin: 0 2px 1px 1px;
+    align-self: center;
+  }
+  #tip .lg .kub-swatch { width: 7px; height: 7px; margin: 0 1px 0 0; }
+  #tip .kub-note {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-soft);
+  }
+  #tip .kub-note b { font-weight: 600; color: var(--ink); }
   .switch-row .sw-text {
     font-size: 12px;
     line-height: 1.35;
@@ -1215,6 +1235,28 @@
         (<em>asır</em> “yüzyıl”, <em>ekin</em> “kültür”).</p>
     </div>
 
+    <div class="section" id="kub-section" hidden>
+      <h2>Genel sözlük katmanı</h2>
+      <label class="switch-row" id="kub-row" style="margin-top:0"
+             title="Beş etimoloji sözlüğünde yer almayan genel Türkçe sözlük sözcüklerini aynı semantik uzayda gösterir">
+        <span class="sw-text">
+          <span class="kub-swatch" id="kub-swatch" aria-hidden="true"></span>
+          <span>Genel Türkçe sözlük</span>
+          <span class="n" id="kub-n"></span>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" id="kub-on">
+          <span class="switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+      <div class="segmented era-kind" id="kub-seg" role="group"
+           aria-label="Genel sözlük görünüm kipi" hidden></div>
+      <p class="hint" id="kub-hint">Ana eksen beş etimoloji sözlüğüdür. Bu
+        katman açıldığında genel Türkçe sözlükte olup etimoloji sözlüklerinde
+        bulunmayan <span id="kub-added">—</span> ek sözcük aynı semantik uzayda
+        görünür.</p>
+    </div>
+
     <div class="section">
       <div class="sec-head">
         <h2>Dil aileleri</h2>
@@ -1582,6 +1624,29 @@
         </p>
         </div>
 
+        <div data-kub hidden>
+        <h4>Genel sözlük katmanı (Kubbealtı Lugatı)</h4>
+        <p>
+          Haritanın ana ekseni beş etimoloji sözlüğüdür. Buna ek bir analiz
+          katmanı olarak İlhan Ayverdi'nin <cite>Misalli Büyük Türkçe Sözlük
+          (Kubbealtı Lugatı)</cite> (2010) adlı genel Türkçe sözlüğü tarandı;
+          madde başları hem metin katmanından hem de sayfa görüntüsünden
+          (Tesseract) okunarak doğrulandı.
+        </p>
+        <p>
+          Beş etimoloji sözlüğünde zaten yer alan maddeler ayrıldıktan sonra
+          kalan tanımlı sözcükler aynı <code>Qwen3-Embedding-8B</code> modeliyle
+          vektörleştirildi ve mevcut 3B etimoloji uzayına (4.096 boyutlu kosinüs
+          komşuluğunda yerel öbek tutarlılığıyla) ana noktaların konumları
+          değiştirilmeden yerleştirildi.
+          Sol çubuktaki <em>Genel sözlük katmanı</em> anahtarı açıldığında bu
+          sözcükler elmas biçimli yeşil noktalarla görünür; <em>Birlikte</em>,
+          <em>Öne çıkar</em> ve <em>Yalnız</em> kipleriyle etimoloji
+          sözlüklerinin kapsamadığı türemiş ve güncel sözvarlığı ana harita
+          üzerinde karşılaştırmalı olarak incelenebilir.
+        </p>
+        </div>
+
         <h4>Arama</h4>
         <p>
           Arama kutusu varsayılan olarak hem madde başlarını hem de tanımları
@@ -1689,6 +1754,9 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   "use strict";
   const D = JSON.parse(document.getElementById("payload").textContent);
   const N = D.x.length;
+  const K = D.kubbealti || null;
+  const NK = K ? K.x.length : 0;
+  const TOTAL = N + NK;
   const nf = (n) => n.toLocaleString("tr-TR");
   const esc = (s) => String(s).replace(/[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1701,6 +1769,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   const isDark = () => document.documentElement.dataset.theme === "dark";
   const famCol = (f) => (isDark() ? (f.colorDark || f.color) : f.color);
   const langCol = (l) => (isDark() ? (l.colorDark || l.color) : l.color);
+  const kubCol = () => K ? (isDark() ? (K.colorDark || K.color) : K.color) : "#16a34a";
 
   document.getElementById("f-total").textContent = nf(N);
   document.getElementById("f-lang").textContent = D.languages.length;
@@ -1714,8 +1783,16 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   let srcFilter = -1;
   let diffOnly = false;
   let query = "";
-  const match = new Uint8Array(N).fill(1);
+  const match = new Uint8Array(TOTAL).fill(1);
   const cur = Int32Array.from(D.l);
+
+  const inKub = new Uint8Array(N);
+  if (K && K.inK) {
+    const bin = atob(K.inK);
+    for (let i = 0; i < N; i++) inKub[i] = (bin.charCodeAt(i >> 3) >> (i & 7)) & 1;
+  }
+  let kubOn = false;
+  let kubMode = 0; // 0: Birlikte · 1: Öne çıkar · 2: Yalnız Kubbealtı
 
   const diff = new Uint8Array(N);
   let nDiff = 0;
@@ -1768,36 +1845,47 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     attribute vec3 pos;
     attribute vec3 col;
     attribute float state;      // 0 gizli · 1 soluk · 2 normal · 3 vurgulu
+    attribute float kind;       // 0 etimoloji (daire) · 1 Kubbealtı (elmas)
     uniform mat4 mvp;
     uniform float pointScale;
-    varying vec3 vCol; varying float vState; varying float vDepth;
+    varying vec3 vCol; varying float vState; varying float vDepth; varying float vKind;
     void main() {
       vec4 p = mvp * vec4(pos, 1.0);
       gl_Position = p;
       float d = max(p.w, 0.001);
-      gl_PointSize = clamp(pointScale * (state > 2.5 ? 6.8 : 4.4) / d, 2.0, 28.0);
-      vCol = col; vState = state;
+      float baseSz = kind > 0.5 ? (state > 2.5 ? 6.4 : 3.9) : (state > 2.5 ? 6.8 : 4.4);
+      gl_PointSize = clamp(pointScale * baseSz / d, 2.0, 28.0);
+      vCol = col; vState = state; vKind = kind;
       vDepth = clamp((d - 110.0) / 420.0, 0.0, 1.0);
     }`;
 
   const FS = `
     precision mediump float;
-    varying vec3 vCol; varying float vState; varying float vDepth;
+    varying vec3 vCol; varying float vState; varying float vDepth; varying float vKind;
     uniform vec3 surface;
     uniform float uDark;
+    uniform float uKubAlpha;
     void main() {
       if (vState < 0.5) discard;
       vec2 d = gl_PointCoord - vec2(0.5);
+      float edge;
       float r = dot(d, d);
-      if (r > 0.25) discard;
-      float edge = smoothstep(0.25, 0.14, r);
+      if (vKind < 0.5) {
+        if (r > 0.25) discard;
+        edge = smoothstep(0.25, 0.14, r);
+      } else {
+        float md = abs(d.x) + abs(d.y);
+        if (md > 0.48) discard;
+        edge = smoothstep(0.48, 0.32, md);
+      }
       float fog = mix(0.22, 0.34, uDark);
       vec3 c = mix(vCol, surface, vDepth * fog);
       if (vState > 2.5) {
         c = mix(c, vec3(1.0), smoothstep(0.11, 0.0, r) * 0.28 * uDark);
       }
       float dimAlpha = mix(0.085, 0.13, uDark);
-      float a = edge * (vState < 1.5 ? dimAlpha : (vState > 2.5 ? 1.0 : 0.92));
+      float normAlpha = vKind > 0.5 ? uKubAlpha : 0.92;
+      float a = edge * (vState < 1.5 ? dimAlpha : (vState > 2.5 ? 1.0 : normAlpha));
       gl_FragColor = vec4(c, a);
     }`;
 
@@ -1813,14 +1901,21 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
   gl.linkProgram(prog); gl.useProgram(prog);
 
-  const posArr = new Float32Array(N * 3);
+  const posArr = new Float32Array(TOTAL * 3);
+  const kindArr = new Float32Array(TOTAL);
   for (let i = 0; i < N; i++) {
     posArr[i * 3] = D.x[i]; posArr[i * 3 + 1] = D.y[i]; posArr[i * 3 + 2] = D.z[i];
   }
-  const colArr = new Float32Array(N * 3);
+  for (let ki = 0; ki < NK; ki++) {
+    const i = N + ki;
+    posArr[i * 3] = K.x[ki]; posArr[i * 3 + 1] = K.y[ki]; posArr[i * 3 + 2] = K.z[ki];
+    kindArr[i] = 1;
+  }
+  const colArr = new Float32Array(TOTAL * 3);
   const langRGBLight = D.languages.map((l) => hexRGB(l.color));
   const langRGBDark = D.languages.map((l) => hexRGB(l.colorDark || l.color));
-  const stateArr = new Float32Array(N).fill(2);
+  const stateArr = new Float32Array(TOTAL);
+  stateArr.fill(2, 0, N);
 
   function attrib(data, name, size) {
     const b = gl.createBuffer();
@@ -1832,6 +1927,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     return b;
   }
   attrib(posArr, "pos", 3);
+  attrib(kindArr, "kind", 1);
   const colBuf = attrib(colArr, "col", 3);
   const stateBuf = attrib(stateArr, "state", 1);
 
@@ -1839,6 +1935,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   const uScale = gl.getUniformLocation(prog, "pointScale");
   const uSurface = gl.getUniformLocation(prog, "surface");
   const uDark = gl.getUniformLocation(prog, "uDark");
+  const uKubAlpha = gl.getUniformLocation(prog, "uKubAlpha");
   const SURFACE_LIGHT = hexRGB("#f8f9fb");
   const SURFACE_DARK = hexRGB("#0b0e14");
 
@@ -1853,6 +1950,12 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
       if (l < 0) continue;
       const c = pal[l];
       colArr[i * 3] = c[0]; colArr[i * 3 + 1] = c[1]; colArr[i * 3 + 2] = c[2];
+    }
+    if (NK > 0) {
+      const kc = hexRGB(kubCol());
+      for (let i = N; i < TOTAL; i++) {
+        colArr[i * 3] = kc[0]; colArr[i * 3 + 1] = kc[1]; colArr[i * 3 + 2] = kc[2];
+      }
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, colArr);
@@ -1911,12 +2014,13 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   }
 
   /* ---------------------------------------------------- ekran izdüşümü */
-  const sx = new Float32Array(N), sy = new Float32Array(N), sw = new Float32Array(N);
+  const sx = new Float32Array(TOTAL), sy = new Float32Array(TOTAL), sw = new Float32Array(TOTAL);
   let projDirty = true, lastM = null;
 
   function project(m) {
     const hw = cv.width / 2, hh = cv.height / 2;
-    for (let i = 0; i < N; i++) {
+    const lim = kubOn ? TOTAL : N;
+    for (let i = 0; i < lim; i++) {
       const X = posArr[i*3], Y = posArr[i*3+1], Z = posArr[i*3+2];
       const w = m[3]*X + m[7]*Y + m[11]*Z + m[15];
       if (w <= 0.001) { sw[i] = -1; continue; }
@@ -1943,8 +2047,19 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     const m = mvp(); lastM = m;
     gl.uniformMatrix4fv(uMVP, false, m);
     gl.uniform1f(uScale, 190 * Math.min(window.devicePixelRatio || 1, 2));
+    gl.uniform1f(uKubAlpha, kubMode === 0 ? 0.62 : 0.90);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, N);
+    if (!kubOn || NK === 0) {
+      gl.drawArrays(gl.POINTS, 0, N);
+    } else if (kubMode === 0) {
+      gl.drawArrays(gl.POINTS, N, NK);
+      gl.drawArrays(gl.POINTS, 0, N);
+    } else if (kubMode === 1) {
+      gl.drawArrays(gl.POINTS, 0, N);
+      gl.drawArrays(gl.POINTS, N, NK);
+    } else {
+      gl.drawArrays(gl.POINTS, N, NK);
+    }
     placeLabels(m);
     requestAnimationFrame(frame);
   }
@@ -2018,7 +2133,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
         if (clash) continue;
         placed.push({ x, y, w: L.w, h: L.h });
         L.el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
-        L.el.classList.toggle("faded", query.length > 0 && L.i != null && stateArr[L.i] < 2.5);
+        L.el.classList.toggle("faded", (query.length > 0 || (kubOn && kubMode === 1)) && L.i != null && stateArr[L.i] < 2.5);
         if (!L.shown) { L.el.style.display = "flex"; L.shown = true; }
         done = true;
         break;
@@ -2047,6 +2162,8 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     famCount = new Array(D.families.length).fill(0);
     langCount = new Array(D.languages.length).fill(0);
     modeTotal = 0;
+    const hideEtym = kubOn && kubMode === 2;
+    const dimEtym = kubOn && kubMode === 1;
     for (let i = 0; i < N; i++) {
       const l = cur[i];
       const inMode = l >= 0 && (!diffOnly || diff[i] === 1) &&
@@ -2054,13 +2171,25 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
       if (inMode) { famCount[langFam[l]]++; langCount[l]++; modeTotal++; }
       const famOK = inMode && (picked.size === 0 || picked.has(langFam[l]));
       let st;
-      if (!famOK) st = 0;
+      if (hideEtym || !famOK) st = 0;
+      else if (hasQ && match[i] === 0) st = 1;
+      else if (hasQ) { st = 3; shown++; }
+      else if (dimEtym) st = 1;
+      else { st = 2; shown++; }
+      stateArr[i] = st;
+    }
+    for (let i = N; i < TOTAL; i++) {
+      let st;
+      if (!kubOn) st = 0;
       else if (hasQ && match[i] === 0) st = 1;
       else { st = hasQ ? 3 : 2; shown++; }
       stateArr[i] = st;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, stateBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, stateArr);
+    document.getElementById("f-total").textContent = nf(
+      !kubOn ? N : (kubMode === 2 ? NK : N + NK)
+    );
     document.getElementById("f-shown").textContent = nf(shown);
     document.getElementById("f-lang").textContent =
       langCount.filter((n) => n > 0).length;
@@ -2072,6 +2201,10 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     .replace(/[âáà]/g, "a").replace(/[îíì]/g, "i").replace(/[ûúù]/g, "u")
     .replace(/[ôó]/g, "o");
   const TAG = /^(?:(?:ad|rd|osm|eosm|eüsm|e05m|argo|d|ds|neolojizm|diyalekt)\.?\s+)+/;
+  function toInfinitive(stem) {
+    const v = stem.match(/[aeıioöuü](?=[^aeıioöuü]*$)/);
+    return stem + (v && /[aıou]/.test(v[0]) ? "mak" : "mek");
+  }
   function headForms(w) {
     const raw = new Set(), bare = new Set();
     for (let part of w.split("/")) {
@@ -2085,17 +2218,44 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
         if (!c) continue;
         raw.add(c);
         const b = c.replace(/^[+-]+|[+-]+$/g, "").trim();
-        if (b) bare.add(b);
+        if (b) {
+          bare.add(b);
+          if (c.endsWith("-") && b.length >= 2) bare.add(toInfinitive(b));
+          else if (b.length >= 5 && /m[ae]k$/.test(b)) raw.add(b.slice(0, -3) + "-");
+        }
       }
     }
     return [raw, bare];
   }
+  function searchWordText(wFold, forms) {
+    const extra = [];
+    for (const r of forms[0]) {
+      if (r.endsWith("-")) {
+        const b = r.replace(/^[+-]+|[+-]+$/g, "").trim();
+        if (b.length >= 2) extra.push(toInfinitive(b));
+      }
+    }
+    return extra.length ? wFold + " " + extra.join(" ") : wFold;
+  }
   let W = null, G = null, F = null;
   function prepSearch() {
     if (W) return;
-    W = D.w.map(fold);
-    G = D.g.map((g) => (g ? fold(g) : ""));
-    F = W.map(headForms);
+    W = new Array(TOTAL);
+    G = new Array(TOTAL);
+    F = new Array(TOTAL);
+    for (let i = 0; i < N; i++) {
+      const wf = fold(D.w[i]);
+      F[i] = headForms(wf);
+      W[i] = searchWordText(wf, F[i]);
+      G[i] = D.g[i] ? fold(D.g[i]) : "";
+    }
+    for (let ki = 0; ki < NK; ki++) {
+      const i = N + ki;
+      const wf = fold(K.w[ki]);
+      F[i] = headForms(wf);
+      W[i] = searchWordText(wf, F[i]);
+      G[i] = K.g[ki] ? fold(K.g[ki]) : "";
+    }
   }
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -2104,10 +2264,35 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   const qClear = document.getElementById("q-clear");
   const qWord = document.getElementById("q-word");
   const qExact = document.getElementById("q-exact");
+  let lastHitEtym = 0, lastHitKub = 0;
 
   function syncChips() {
     qWord.closest(".chip").classList.toggle("on", qWord.checked);
     qExact.closest(".chip").classList.toggle("on", qExact.checked);
+  }
+
+  function updateQueryHint() {
+    if (!query) {
+      hintEl.textContent = "Bulunan sözcükler öne çıkar, diğerleri geri planda kalır.";
+      return;
+    }
+    const wordOnly = qWord.checked, exact = qExact.checked;
+    const nE = (kubOn && kubMode === 2) ? 0 : lastHitEtym;
+    const nK = kubOn ? lastHitKub : 0;
+    const total = nE + nK;
+    if (!total) {
+      hintEl.textContent = exact
+        ? "Sonuç bulunamadı. “Tam sözcük” seçeneğini kapatıp tekrar deneyebilirsiniz."
+        : wordOnly
+          ? "Sonuç bulunamadı. Başka bir sözcük deneyin."
+          : "Sonuç bulunamadı. Başka bir sözcük veya anlam deneyin.";
+    } else if (kubOn && kubMode === 2) {
+      hintEl.textContent = `${nf(nK)} genel sözlük sözcüğü bulundu.`;
+    } else if (kubOn) {
+      hintEl.textContent = `${nf(nE)} etimoloji + ${nf(nK)} genel sözlük sözcüğü bulundu.`;
+    } else {
+      hintEl.textContent = `${nf(nE)} sözcük bulundu.`;
+    }
   }
 
   function runQuery(raw) {
@@ -2116,7 +2301,8 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     query = fold(raw.trim());
     if (!query) {
       match.fill(1);
-      hintEl.textContent = "Bulunan sözcükler öne çıkar, diğerleri geri planda kalır.";
+      lastHitEtym = 0; lastHitKub = 0;
+      updateQueryHint();
       applyState(); return;
     }
     prepSearch();
@@ -2125,8 +2311,8 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     const whole = exact && !wordOnly
       ? new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(query)}(?![\\p{L}\\p{N}])`, "u")
       : null;
-    let n = 0;
-    for (let i = 0; i < N; i++) {
+    let nE = 0, nK = 0;
+    for (let i = 0; i < TOTAL; i++) {
       let hit;
       if (exact) {
         hit = F[i][marked ? 0 : 1].has(query) || (whole !== null && whole.test(G[i]));
@@ -2134,15 +2320,10 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
         hit = W[i].includes(query) || (!wordOnly && G[i].includes(query));
       }
       match[i] = hit ? 1 : 0;
-      if (hit) n++;
+      if (hit) { if (i < N) nE++; else nK++; }
     }
-    hintEl.textContent = n
-      ? `${nf(n)} sözcük bulundu.`
-      : exact
-        ? "Sonuç bulunamadı. “Tam sözcük” seçeneğini kapatıp tekrar deneyebilirsiniz."
-        : wordOnly
-          ? "Sonuç bulunamadı. Başka bir sözcük deneyin."
-          : "Sonuç bulunamadı. Başka bir sözcük veya anlam deneyin.";
+    lastHitEtym = nE; lastHitKub = nK;
+    updateQueryHint();
     applyState();
   }
   const rerunQuery = () => {
@@ -2327,6 +2508,45 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     syncEra();   // tarayıcı sayfa yenilenince kutuların işaretini geri yükleyebilir
   }
 
+  /* -------------------------------------------------- genel sözlük katmanı */
+  const kubSwatch = document.getElementById("kub-swatch");
+  if (NK > 0) {
+    document.getElementById("kub-section").hidden = false;
+    document.getElementById("kub-n").textContent = `(+${nf(NK)})`;
+    document.getElementById("kub-added").textContent = nf(NK);
+    kubSwatch.style.background = kubCol();
+    const kubBox = document.getElementById("kub-on");
+    const kubSeg = document.getElementById("kub-seg");
+    const KMODES = [
+      { m: 0, label: "Birlikte", title: "Etimoloji sözlükleri önde, genel sözlük katmanı birlikte görünür" },
+      { m: 1, label: "Öne çıkar", title: "Etimoloji sözlükleri soluklaşır, genel sözlük sözcükleri öne çıkar" },
+      { m: 2, label: "Yalnız", title: "Yalnızca genel sözlükten eklenen sözcükleri gösterir" },
+    ];
+    kubSeg.innerHTML = KMODES.map((o) =>
+      `<button type="button" data-km="${o.m}" title="${esc(o.title)}" aria-pressed="${o.m === kubMode}">` +
+      `<span class="s-lbl">${esc(o.label)}</span></button>`
+    ).join("");
+    const syncKub = () => {
+      kubOn = kubBox.checked;
+      kubSeg.hidden = !kubOn;
+      kubSeg.querySelectorAll("button").forEach((b) =>
+        b.setAttribute("aria-pressed", String(Number(b.dataset.km) === kubMode)));
+    };
+    const changeKub = () => {
+      hideHover();
+      syncKub();
+      projDirty = true;
+      updateQueryHint();
+      applyState();
+      if (lastM) placeLabels(lastM);
+    };
+    kubBox.addEventListener("change", changeKub);
+    kubSeg.querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => { kubMode = Number(b.dataset.km); changeKub(); });
+    });
+    syncKub();
+  }
+
   /* ---------------------------------------------------------------- hover */
   const tip = document.getElementById("tip");
   const reticle = document.getElementById("reticle");
@@ -2343,58 +2563,82 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     if (projDirty) project(lastM);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const mx = mouse.x * dpr, my = mouse.y * dpr, R = 14 * dpr;
+    const lim = kubOn ? TOTAL : N;
     let best = -1, bestScore = Infinity;
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < lim; i++) {
       if (stateArr[i] < 1.5 || sw[i] < 0) continue;
       const dx = sx[i] - mx, dy = sy[i] - my;
       const d2 = dx * dx + dy * dy;
       if (d2 > R * R) continue;
-      const score = d2 + sw[i] * 0.35;
+      const bias = (kubOn && kubMode === 0 && i >= N) ? 14 * dpr : 0;
+      const score = d2 + sw[i] * 0.35 + bias;
       if (score < bestScore) { bestScore = score; best = i; }
     }
     if (best < 0) { hideHover(); return; }
-    const lang = D.languages[cur[best]];
-    const lc = langCol(lang);
-    reticle.style.transform = `translate3d(${(sx[best] / dpr).toFixed(1)}px,${(sy[best] / dpr).toFixed(1)}px,0)`;
-    reticle.style.borderColor = lc;
-    reticle.style.opacity = 1;
+    if (best >= N) {
+      const ki = best - N;
+      const kc = kubCol();
+      reticle.style.transform = `translate3d(${(sx[best] / dpr).toFixed(1)}px,${(sy[best] / dpr).toFixed(1)}px,0)`;
+      reticle.style.borderColor = kc;
+      reticle.style.opacity = 1;
+      const pos = K.p[ki];
+      const org = K.o[ki];
+      const orgName = org ? ((K.langNames && K.langNames[org]) || org) : "";
+      const orgHtml = org
+        ? `<div class="kub-note"><b>Sözlük köken notu:</b> ${esc(org)}${orgName && orgName !== org ? ` · ${esc(orgName)}` : ""}</div>`
+        : "";
+      tip.innerHTML =
+        `<div class="hw">${esc(K.w[ki])}</div>` +
+        `<div class="lg"><span class="kub-swatch" style="background:${kc}"></span>` +
+        `Genel Türkçe sözlük${pos ? ` · ${esc(pos)}` : ""}</div>` +
+        (K.g[ki] ? `<div class="gl">${esc(K.g[ki])}</div>` : "") +
+        orgHtml +
+        `<div class="fam">Genel Türkçe sözlük katmanı · Etimoloji sözlüklerinde yok</div>`;
+    } else {
+      const lang = D.languages[cur[best]];
+      const lc = langCol(lang);
+      reticle.style.transform = `translate3d(${(sx[best] / dpr).toFixed(1)}px,${(sy[best] / dpr).toFixed(1)}px,0)`;
+      reticle.style.borderColor = lc;
+      reticle.style.opacity = 1;
 
-    const rows = [];
-    for (let k = 0; k < O.length; k++) {
-      const l = O[k][best];
-      if (l < 0) continue;
-      const L = D.languages[l];
-      const s = SOURCES[k];
-      rows.push(
-        `<span class="sn${k === srcFilter ? " cur" : ""}">${esc(s.short || s.name)}</span>` +
-        `<span class="og${k === srcFilter ? " cur" : ""}">` +
-        `<span class="dot" style="background:${langCol(L)}"></span>` +
-        `${esc(L.abbr)} · ${esc(L.name)}</span>`);
+      const rows = [];
+      for (let k = 0; k < O.length; k++) {
+        const l = O[k][best];
+        if (l < 0) continue;
+        const L = D.languages[l];
+        const s = SOURCES[k];
+        rows.push(
+          `<span class="sn${k === srcFilter ? " cur" : ""}">${esc(s.short || s.name)}</span>` +
+          `<span class="og${k === srcFilter ? " cur" : ""}">` +
+          `<span class="dot" style="background:${langCol(L)}"></span>` +
+          `${esc(L.abbr)} · ${esc(L.name)}</span>`);
+      }
+      const showAll = MULTI && rows.length > 1;
+      const eras = emInfo.get(best) || [];
+      const era = eras.length
+        ? `<div class="era">` + eras.map((e) =>
+            `<b>${esc(PER[e.p].name)}</b> ` +
+            (e.k === 2
+              ? `sözcük · ilk tanık ${esc(e.date)}`
+              : `anlam${e.sense ? `: “${esc(e.sense)}”` : ""} · ${esc(e.date)}`) +
+            ` <span class="src">· Nişanyan` +
+            (e.via ? `, ${esc(e.via.replace(/(?<=\p{L})\d+$/u, ""))} maddesi` : "") +
+            `</span>`).join("<br>") + `</div>`
+        : "";
+      tip.innerHTML =
+        `<div class="hw">${esc(D.w[best])}</div>` +
+        `<div class="lg"><span class="dot" style="background:${lc}"></span>` +
+        `${esc(lang.abbr)} · ${esc(lang.name)}</div>` +
+        (D.g[best] ? `<div class="gl">${esc(D.g[best])}</div>` : "") +
+        era +
+        (showAll ? `<div class="others">${rows.join("")}</div>` : "") +
+        `<div class="fam">${esc(D.families[lang.family].name)}` +
+        (SOURCES.length && !showAll
+          ? ` · ${esc((SOURCES[srcFilter < 0 ? SRC[best] : srcFilter].short) ||
+                       SOURCES[SRC[best]].name.split(" (")[0])}`
+          : "") +
+        (kubOn && inKub[best] ? ` · Genel sözlükte de var` : "") + `</div>`;
     }
-    const showAll = MULTI && rows.length > 1;
-    const eras = emInfo.get(best) || [];
-    const era = eras.length
-      ? `<div class="era">` + eras.map((e) =>
-          `<b>${esc(PER[e.p].name)}</b> ` +
-          (e.k === 2
-            ? `sözcük · ilk tanık ${esc(e.date)}`
-            : `anlam${e.sense ? `: “${esc(e.sense)}”` : ""} · ${esc(e.date)}`) +
-          ` <span class="src">· Nişanyan` +
-          (e.via ? `, ${esc(e.via.replace(/(?<=\p{L})\d+$/u, ""))} maddesi` : "") +
-          `</span>`).join("<br>") + `</div>`
-      : "";
-    tip.innerHTML =
-      `<div class="hw">${esc(D.w[best])}</div>` +
-      `<div class="lg"><span class="dot" style="background:${lc}"></span>` +
-      `${esc(lang.abbr)} · ${esc(lang.name)}</div>` +
-      (D.g[best] ? `<div class="gl">${esc(D.g[best])}</div>` : "") +
-      era +
-      (showAll ? `<div class="others">${rows.join("")}</div>` : "") +
-      `<div class="fam">${esc(D.families[lang.family].name)}` +
-      (SOURCES.length && !showAll
-        ? ` · ${esc((SOURCES[srcFilter < 0 ? SRC[best] : srcFilter].short) ||
-                     SOURCES[SRC[best]].name.split(" (")[0])}`
-        : "") + `</div>`;
     tip.style.opacity = 1;
     const r = cv.getBoundingClientRect();
     let left = mouse.x + 18, top = mouse.y + 16;
@@ -2507,6 +2751,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
     themeBtn.title = dark ? "Aydınlık temaya geç" : "Karanlık temaya geç";
     themeBtn.setAttribute("aria-label", themeBtn.title);
     syncGLTheme();
+    if (kubSwatch) kubSwatch.style.background = kubCol();
     for (const L of LABELS) {
       L.dot.style.background = famCol(D.families[L.family]);
     }
@@ -2615,6 +2860,7 @@ kırmızı →  kızıl · ahmer · meneksi · kıpkızıl · lök · bordo</div
   });
   document.querySelectorAll("[data-multi]").forEach((el) => { el.hidden = !MULTI; });
   document.querySelectorAll("[data-era]").forEach((el) => { el.hidden = !emInfo.size; });
+  document.querySelectorAll("[data-kub]").forEach((el) => { el.hidden = !NK; });
   document.querySelectorAll("[data-single]").forEach((el) => { el.hidden = MULTI; });
 
   applyTheme(isDark() ? "dark" : "light", false);

@@ -204,19 +204,45 @@ def embed_points(
         for k, v in _load_cache(d).items():
             cache.setdefault(k, v)
 
+    ckpt_t = out_dir / "_ckpt_texts.json"
+    ckpt_v = out_dir / "_ckpt_vecs.npy"
+    if ckpt_t.exists() and ckpt_v.exists():
+        try:
+            ct = json.loads(ckpt_t.read_text(encoding="utf-8"))
+            cv = np.load(ckpt_v)
+            if len(ct) == cv.shape[0]:
+                for k, v in zip(ct, cv):
+                    cache.setdefault(k, v)
+        except Exception:
+            pass
+
     todo = list(dict.fromkeys(p["text"] for p in points if p["text"] not in cache))
     if cache:
         log(f"Önbellekten {len(points) - len(todo)} vektör kullanılıyor.")
     if todo:
         log(f"Model: {model} — {len(todo)} yeni metin vektörleştiriliyor...")
-        fresh = embed_texts(todo, base_url, model, batch_size, log=log)
-        for text, vec in zip(todo, fresh):
-            cache[text] = vec
+        ckpt_step = 4096
+        done_texts: list[str] = []
+        done_vecs: list[np.ndarray] = []
+        for start in range(0, len(todo), ckpt_step):
+            part = todo[start : start + ckpt_step]
+            fresh = embed_texts(part, base_url, model, batch_size, log=log)
+            for text, vec in zip(part, fresh):
+                cache[text] = vec
+            done_texts.extend(part)
+            done_vecs.append(fresh)
+            if start + ckpt_step < len(todo):
+                ckpt_t.write_text(json.dumps(done_texts, ensure_ascii=False), encoding="utf-8")
+                np.save(ckpt_v, np.concatenate(done_vecs, axis=0))
+                log(f"  [ara kayıt] {len(done_texts)}/{len(todo)} vektör kaydedildi")
 
     vectors = np.stack([cache[p["text"]] for p in points]).astype(np.float32)
     (out_dir / "noktalar.json").write_text(
         json.dumps(points, ensure_ascii=False), encoding="utf-8"
     )
     np.save(out_dir / "vektorler.npy", vectors)
+    for f in (ckpt_t, ckpt_v):
+        if f.exists():
+            f.unlink()
     log(f"Vektörler: {vectors.shape}")
     return vectors
